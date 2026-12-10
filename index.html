@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DineQbit – QR Ordering & Restaurant Management for India</title>
+  <meta name="description"
+    content="Customers scan a table QR, order from their phone, and your kitchen sees it instantly. One-time setup from ₹2,999.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Manrope:wght@700;800&family=DM+Sans:wght@400;500;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="is-loading">
+  <div class="progress" id="progress"></div>
+
+  <!-- Loading page -->
+  <div id="loader" role="status" aria-label="Loading DineQbit">
+    <div class="qr" id="qr"><span class="scan"></span></div>
+    <p class="loader-word">DineQbit</p>
+    <p class="loader-sub">Scan. Order. Serve. Manage.</p>
+    <div class="bar"><i id="bar"></i></div>
+    <p class="pct"><span id="pct">0</span>%</p>
+  </div>
+
+  <header class="nav">
+    <a href="#top" class="logo"><span class="logo-mark">D</span>DineQbit</a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#why">Why us</a>
+      <a href="#dashboard">Live dashboard</a>
+      <a href="#rewards">Games &amp; coins</a>
+      <a href="#qrsec">Table QR codes</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a href="#contact" class="btn btn-small">Book a free demo</a>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="pill">Made for <b id="typed">cafés</b><i class="caret"></i> in India</p>
+        <h1>Customers scan. Your kitchen sees the order <em>instantly.</em></h1>
+        <p class="lead">Replace paper menus, shouted orders and handwritten slips with one simple system. No app to
+          install. Pay once for setup, not every month.</p>
+        <div class="cta-row">
+          <a href="#contact" class="btn">Book a free demo</a>
+          <a href="#pricing" class="btn btn-ghost">See pricing</a>
+        </div>
+        <ul class="trust">
+          <li>No app for customers</li>
+          <li>No commission per order</li>
+          <li>Live in days</li>
+        </ul>
+        <p class="try">👉 The demo is live. Tap Add, then Place order.</p>
+      </div>
+
+      <!-- Interactive demo -->
+      <div class="demo" aria-label="Interactive demo">
+        <span class="fl">🍕</span><span class="fl">☕</span><span class="fl">🥟</span><span class="fl">⭐</span>
+        <div class="phone">
+          <div class="phone-top"><b>Chai &amp; Co.</b><span><span class="wallet" id="wallet" title="Your coins">🪙
+                0</span><span class="tag" id="tableTag">Table 5</span></span></div>
+          <input class="search" id="search" type="search" placeholder="Search dishes" aria-label="Search dishes">
+          <div class="chips" id="chips"></div>
+          <div class="lang" id="lang"><button data-l="en" class="on">EN</button><button data-l="hi">हिं</button><button
+              data-l="te">తె</button></div>
+          <div class="menu" id="menu"></div>
+          <label class="redeem" id="redeem" hidden><input type="checkbox" id="useCoins"> Use <b id="rc">0</b> coins
+            (−₹<b id="rv">0</b>)</label>
+          <button class="cart" id="cart" disabled>Add items to order</button>
+          <p class="phone-status" id="phoneStatus" aria-live="polite"></p>
+          <button class="mini" id="playBtn" type="button" hidden>🎮 Play Ludo &amp; earn coins</button>
+          <div class="rate" id="rate" hidden><span>How was your meal?</span>
+            <div><button data-v="5" aria-label="5 stars">★</button><button data-v="4"
+                aria-label="4 stars">★</button><button data-v="3" aria-label="3 stars">★</button><button data-v="2"
+                aria-label="2 stars">★</button><button data-v="1" aria-label="1 star">★</button></div>
+          </div>
+        </div>
+        <div class="kitchen">
+          <div class="kitchen-head"><b>Kitchen screen</b><span class="live"><i></i>Live</span></div>
+          <div id="tickets" class="tickets">
+            <p class="empty">Try the phone: add dishes and place an order. It appears here.</p>
+          </div>
+          <p class="hint">Use the ticket buttons. Mark UPI as Paid to unlock the phone's game.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Problem strip -->
+    <section class="strip">
+      <p>Still running on <b>paper menus</b>, <b>waiter shouting</b>, <b>handwritten kitchen slips</b>, <b>WhatsApp
+          orders</b> and <b>manual daily totals</b>?</p>
+    </section>
+
+    <div class="ticker" aria-hidden="true">
+      <div>
+        <span>Cafés</span><span>Bakeries</span><span>Cloud kitchens</span><span>Family restaurants</span><span>Fast-food
+          outlets</span><span>Coffee shops</span>
+        <span>Cafés</span><span>Bakeries</span><span>Cloud kitchens</span><span>Family restaurants</span><span>Fast-food
+          outlets</span><span>Coffee shops</span>
+      </div>
+    </div>
+
+    <section class="stats" aria-label="Highlights">
+      <div><b data-count="3">3</b><span>languages on the menu</span></div>
+      <div><b data-count="5">5</b><span>live order stages</span></div>
+      <div><b data-count="3">3</b><span>screens: customer, owner, kitchen</span></div>
+      <div><b data-count="0" data-from="25" data-suffix="%">0%</b><span>commission on your orders</span></div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="section">
+      <h2>Three screens. One <em>simple</em> system.</h2>
+      <p class="sub">Tap a tab to see everything each screen does.</p>
+      <div class="tabs2" id="ftabs" role="tablist"><button class="on" data-k="a">Customer app</button><button
+          data-k="b">Owner dashboard</button><button data-k="c">Kitchen display</button></div>
+      <div class="fpanel" id="fpanel" aria-live="polite"></div>
+    </section>
+
+    <!-- Why -->
+    <section id="why" class="section why-sec">
+      <h2>Why restaurants pick <em>DineQbit</em></h2>
+      <p class="sub">Tap or hover a card.</p>
+      <div class="why">
+        <article class="flip">
+          <div>
+            <div class="ff"><span>💳</span>
+              <h3>One-time setup fee</h3>
+            </div>
+            <div class="fb">
+              <p>Pay once for setup. Hosting and domain are quoted separately, so there are no surprises.</p>
+            </div>
+          </div>
+        </article>
+        <article class="flip">
+          <div>
+            <div class="ff"><span>🚫</span>
+              <h3>No commission</h3>
+            </div>
+            <div class="fb">
+              <p>We never take a cut of your orders. Customers pay your restaurant directly.</p>
+            </div>
+          </div>
+        </article>
+        <article class="flip">
+          <div>
+            <div class="ff"><span>✨</span>
+              <h3>Simple interface</h3>
+            </div>
+            <div class="fb">
+              <p>Clean screens that your owner and kitchen staff can pick up quickly.</p>
+            </div>
+          </div>
+        </article>
+        <article class="flip">
+          <div>
+            <div class="ff"><span>🗣️</span>
+              <h3>Regional languages</h3>
+            </div>
+            <div class="fb">
+              <p>Show your menu in the languages your customers speak. Try the EN / हिं / తె buttons on the demo.</p>
+            </div>
+          </div>
+        </article>
+        <article class="flip">
+          <div>
+            <div class="ff"><span>🤝</span>
+              <h3>Fast local support</h3>
+            </div>
+            <div class="fb">
+              <p>Talk directly to the person who set it up for you.</p>
+            </div>
+          </div>
+        </article>
+        <article class="flip">
+          <div>
+            <div class="ff"><span>🎨</span>
+              <h3>Your own branding</h3>
+            </div>
+            <div class="fb">
+              <p>Your restaurant's name and look on the menu (Premium package). Your data stays separate from every
+                other restaurant.</p>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Photos -->
+    <section id="gallery" class="section">
+      <h2>Right at <em>your customer's table</em></h2>
+      <p class="sub">A QR code on the table, the menu on their phone, and the order in your kitchen. No app to install
+        and no waiting to catch the waiter.</p>
+      <div class="mosaic">
+        <figure class="m1"><img src="images/scan-at-table.jpg" width="900" height="900" loading="lazy"
+            alt="A customer looking at a restaurant menu on her phone next to a table QR stand">
+          <figcaption>Scan the QR on the table</figcaption>
+        </figure>
+        <figure class="m2"><img src="images/menu-on-phone.jpg" width="1100" height="619" loading="lazy"
+            alt="A hand holding a phone showing a food menu beside a QR code stand">
+          <figcaption>The menu opens in the phone's browser</figcaption>
+        </figure>
+        <figure class="m3"><img src="images/phone-menu-food.jpg" width="900" height="900" loading="lazy"
+            alt="A phone showing a menu with dish photos and prices over a table of food">
+          <figcaption>Photos and prices, easy to browse</figcaption>
+        </figure>
+        <figure class="m4"><img src="images/qr-per-table.jpg" width="800" height="800" loading="lazy"
+            alt="A QR code beside a phone showing a restaurant menu">
+          <figcaption>One QR code for every table</figcaption>
+        </figure>
+      </div>
+      <p class="note">Photos are illustrative. Tap a photo to enlarge.</p>
+    </section>
+
+    <!-- How it works -->
+    <section id="how" class="section dark">
+      <h2>How it works, <em>step by step</em></h2>
+      <div class="tabs2 dk" id="jtabs" role="tablist"><button class="on" data-k="customer">Customer
+          journey</button><button data-k="restaurant">Restaurant journey</button><button data-k="start">Getting
+          started</button></div>
+      <ol class="steps" id="steps"></ol>
+    </section>
+
+    <!-- Live dashboard -->
+    <section id="dashboard" class="section">
+      <h2>See your whole day <em>at a glance</em></h2>
+      <p class="sub">Starts with a sample day. Place an order on the phone above, accept it in the kitchen, rate the
+        meal, and watch these numbers move. Switch a dish off and customers see "Sold out" straight away.</p>
+      <div class="dash">
+        <div class="kpis">
+          <div class="kpi" id="kpiO"><small>Orders today</small><strong id="kOrders">0</strong></div>
+          <div class="kpi" id="kpiR"><small>Sales today</small><strong id="kRev">₹0</strong></div>
+          <div class="kpi" id="kpiA"><small>Average order</small><strong id="kAvg">₹0</strong></div>
+          <div class="kpi" id="kpiS"><small>Customer rating</small><strong id="kRate">0★</strong></div>
+          <div class="kpi" id="kpiC"><small>Coins earned by customers</small><strong id="kCoins">0</strong></div>
+        </div>
+        <div>
+          <h3>Best sellers</h3>
+          <div class="bars" id="bars"></div>
+        </div>
+        <div>
+          <h3>Dish availability</h3>
+          <div id="avail"></div>
+        </div>
+        <div class="dash-wide">
+          <div class="chart-head">
+            <h3>Sales report</h3>
+            <div class="seg" id="seg"><button class="on" data-r="day">Today</button><button data-r="week">This
+                week</button></div>
+          </div>
+          <div class="vbars" id="vbars"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Games & coins -->
+    <section id="rewards" class="section">
+      <h2>Pay. Play. <em>Earn coins.</em></h2>
+      <p class="sub">Once payment is confirmed, customers can play a quick game of Ludo while their food is made.
+        Winning earns coins they can use as a discount on their next order, so they have a reason to come back.</p>
+      <div class="loop">
+        <article class="loopc"><span>💳</span>
+          <h3>1. Pay</h3>
+          <p>The customer pays your own UPI QR. Your kitchen screen confirms it.</p>
+        </article>
+        <article class="loopc"><span>🎲</span>
+          <h3>2. Play</h3>
+          <p>The game unlocks only after payment is confirmed, once per order.</p>
+        </article>
+        <article class="loopc"><span>🪙</span>
+          <h3>3. Redeem</h3>
+          <p>Coins sit in the customer's wallet and cut the bill on their next order.</p>
+        </article>
+      </div>
+      <div class="rwrow"><button class="btn" id="tryGame" type="button">Preview the game</button><span
+          class="note">Preview only: no coins are added. To earn real demo coins, place an order in the phone at the
+          top, mark UPI as Paid, then tap Play. You set the reward rates. Games and coins are an optional feature,
+          quoted separately.</span></div>
+    </section>
+
+    <!-- Table QR -->
+    <section id="qrsec" class="section qrsec">
+      <div>
+        <h2>Every table gets <em>its own QR code</em></h2>
+        <p class="sub">Pick a table. Its code appears, ready to print and stick on the table. Then try it on the demo
+          phone.</p>
+        <div class="tabs" id="tabs"></div>
+        <p class="note">Demo pattern shown here. Your real scannable codes are generated for your restaurant.</p>
+      </div>
+      <div class="qrcard">
+        <div class="qrbig" id="qrBig"></div>
+        <h3 id="qrTitle">Table 5</h3>
+        <p class="note">Scan to see the menu and order</p>
+        <button class="btn" id="tryTable" type="button">Try this table on the phone</button>
+      </div>
+    </section>
+
+    <!-- Pricing -->
+    <section id="pricing" class="section">
+      <h2>Simple <em>one-time</em> pricing</h2>
+      <p class="sub">Introductory prices. Hosting, domain, support and customisation are listed in your written
+        quotation. Special introductory prices for the first restaurants we onboard.</p>
+      <div class="grid3 pricing">
+        <article class="plan">
+          <h3>Starter</h3>
+          <p class="price">₹2,999</p>
+          <p class="desc">Digital menu</p>
+          <ul>
+            <li>Restaurant digital menu</li>
+            <li>Mobile-friendly website</li>
+            <li>Food categories and photos</li>
+            <li>QR codes for tables</li>
+            <li>Basic menu admin</li>
+          </ul>
+          <a href="#contact" class="btn btn-ghost" data-plan="Starter">Choose Starter</a>
+        </article>
+        <article class="plan featured">
+          <span class="badge">Recommended</span>
+          <h3>Business</h3>
+          <p class="price">₹6,999</p>
+          <p class="desc">QR ordering system</p>
+          <ul>
+            <li>Everything in Starter</li>
+            <li>Cart and order placement</li>
+            <li>Owner dashboard</li>
+            <li>Kitchen order screen</li>
+            <li>Order status tracking</li>
+            <li>Basic sales reports</li>
+          </ul>
+          <a href="#contact" class="btn" data-plan="Business">Choose Business</a>
+        </article>
+        <article class="plan">
+          <h3>Premium</h3>
+          <p class="price">₹9,999</p>
+          <p class="desc">Complete restaurant system</p>
+          <ul>
+            <li>Everything in Business</li>
+            <li>Staff logins and roles</li>
+            <li>Advanced sales reports</li>
+            <li>Your branding</li>
+            <li>Customer feedback</li>
+            <li>Custom domain and staff training</li>
+          </ul>
+          <a href="#contact" class="btn btn-ghost" data-plan="Premium">Choose Premium</a>
+        </article>
+      </div>
+      <p class="note center">Payment: 50% advance, 50% after successful delivery. Customer food payments go straight to
+        your own UPI QR.</p>
+    </section>
+
+    <!-- Now / later -->
+    <section id="later" class="section narrow">
+      <h2>Simple today. <em>Growing</em> with you.</h2>
+      <p class="sub">DineQbit is a QR ordering and order-management tool, not yet a full POS or GST billing replacement.
+        We keep it focused so it works well.</p>
+      <div class="tabs2" id="ltabs"><button class="on" data-k="now">Available now</button><button data-k="later">Coming
+          later</button></div>
+      <div class="chipbox" id="chipbox"></div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section narrow">
+      <h2>Questions <em>owners ask</em></h2>
+      <details>
+        <summary>Do my customers need to install an app?</summary>
+        <p>No. They scan the QR and the menu opens in their phone browser.</p>
+      </details>
+      <details>
+        <summary>Do you take a commission on orders?</summary>
+        <p>No. You pay a one-time setup fee. Customers pay you directly through your own UPI QR.</p>
+      </details>
+      <details>
+        <summary>Is this a billing or GST software?</summary>
+        <p>Not yet. DineQbit focuses on QR ordering and order management. GST invoicing and inventory can come later.
+        </p>
+      </details>
+      <details>
+        <summary>How do customers pay for their food?</summary>
+        <p>Customers pay your restaurant directly using your own UPI QR. You confirm each payment as paid on the kitchen
+          screen. DineQbit takes no commission and never handles your customers' money.</p>
+      </details>
+      <details>
+        <summary>Is my data separate from other restaurants?</summary>
+        <p>Yes. Every restaurant has its own menu, tables and orders, and can only see its own data.</p>
+      </details>
+      <details>
+        <summary>Can customers really play games and earn coins?</summary>
+        <p>Yes. After the kitchen confirms payment, a customer can play a quick Ludo game. Their coins are saved in a
+          wallet and can be used as a discount on the next order. It is an optional feature, so ask for it in your
+          quotation.</p>
+      </details>
+      <details>
+        <summary>Is this gambling?</summary>
+        <p>No. Games are free to play and never involve betting or real-money stakes. Coins have no cash value. They are
+          only a discount on your own menu.</p>
+      </details>
+      <details>
+        <summary>What about hosting and support?</summary>
+        <p>These are explained separately in your quotation, so you know every cost before you start.</p>
+      </details>
+      <details>
+        <summary>Can the menu be in my local language?</summary>
+        <p>Yes. Regional language support and your restaurant's branding are part of the setup.</p>
+      </details>
+    </section>
+
+    <!-- Contact -->
+    <section id="contact" class="section contact">
+      <div>
+        <h2>See it working <em>in your restaurant</em></h2>
+        <p>Tell us about your place. We will show you a free demo and a clear quotation.</p>
+      </div>
+      <form id="form" novalidate>
+        <label>Your name<input name="name" required autocomplete="name"></label>
+        <label>Restaurant name<input name="restaurant" required></label>
+        <label>Phone number<input name="phone" type="tel" required autocomplete="tel" inputmode="numeric"></label>
+        <label>Package
+          <select name="plan" id="plan">
+            <option>Not sure yet</option>
+            <option>Starter</option>
+            <option>Business</option>
+            <option>Premium</option>
+          </select>
+        </label>
+        <button class="btn" type="submit">Send on WhatsApp</button>
+        <p class="form-msg" id="formMsg" role="alert"></p>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    <span class="logo"><span class="logo-mark">D</span>DineQbit</span>
+    <p>Scan. Order. Serve. Manage.</p>
+    <small>© <span id="year"></span> DineQbit. Made in India.</small>
+  </footer>
+
+  <div id="game" class="game" hidden role="dialog" aria-modal="true" aria-label="Ludo Dash mini game">
+    <div class="gbox">
+      <button class="gx" id="gClose" aria-label="Close game">✕</button>
+      <h3>🎲 Ludo Dash <small id="gMode"></small></h3>
+      <div class="gboard" id="gBoard">
+        <div class="gcenter">
+          <div class="die" id="die">⚀</div><button class="btn" id="roll" type="button">Roll the dice</button>
+          <p id="gMsg">Race once around the board. A 6 gives an extra turn. Land on the bot to send it back!</p>
+        </div>
+      </div>
+      <p class="gprog" id="gProg"></p>
+      <div class="gend" id="gEnd" hidden>
+        <p id="gRes"></p><button class="btn" id="gCollect" type="button">Collect coins</button>
+      </div>
+      <p class="gnote">Free to play. No betting. Finish the game to collect your coins.</p>
+    </div>
+  </div>
+  <div id="lb" class="lb" hidden><img alt=""></div>
+  <a id="wa" class="wa" target="_blank" rel="noopener">💬 Chat on WhatsApp</a>
+  <script src="script.js"></script>
+</body>
+
+</html>
