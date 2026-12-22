@@ -1,0 +1,1 @@
+{"name":"dineqbit-customer","private":true,"version":"1.0.0","type":"module","scripts":{"dev":"vite --host","build":"vite build"},"dependencies":{"jspdf":"^2.5.2","jsqr":"^1.4.0","lucide-react":"^1.94.0","qrcode":"^1.5.4","react":"^18.3.1","react-dom":"^18.3.1"},"devDependencies":{"@vitejs/plugin-react":"^4.3.3","vite":"^5.4.10"}}

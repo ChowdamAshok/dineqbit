@@ -1,0 +1,11 @@
+export const TK = () => 'dq_token_' + (sessionStorage.getItem('dq_rest') || '');
+export const auth = () => ({ headers: { 'X-Customer-Token': localStorage.getItem(TK()) || '' } });
+export const ss = (k, v) => v === undefined ? sessionStorage.getItem(k) : v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v);
+export const newRef = () => Date.now() + '-' + Math.random().toString(36).slice(2);
+export const fmtMMSS = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+export const safeUrl = (u) => /^https?:\/\//i.test(u || '') ? u : '';
+export const dq = (o) => '#DQ' + String(o.id).padStart(4, '0');
+export const eff = (m) => m.offerPercent > 0 ? Math.round(m.price * (100 - Math.min(90, m.offerPercent)) / 100) : m.price;
+export const isStarter = (m) => /starter/i.test(m?.category || '');
+export const emoji = (n = '') => { n = n.toLowerCase(); return /pizza/.test(n) ? '🍕' : /burger/.test(n) ? '🍔' : /pasta|noodle/.test(n) ? '🍝' : /dosa|idli/.test(n) ? '🥞' : /biryani|rice/.test(n) ? '🍛' : /coffee/.test(n) ? '☕' : /juice|lassi|shake/.test(n) ? '🧃' : /brownie|cake|ice|dessert/.test(n) ? '🍫' : /tikka|kebab|paneer|chicken|fries|manchurian/.test(n) ? '🍢' : /soup/.test(n) ? '🍲' : /naan|roti|paratha/.test(n) ? '🫓' : '🍽️'; };
+export const NOTE_CHIPS = ['Extra masala', 'Less spicy', 'Extra spicy', 'No onion', 'Extra crispy', 'Less oil', 'No garlic'];

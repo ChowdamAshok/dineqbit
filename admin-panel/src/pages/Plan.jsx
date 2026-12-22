@@ -1,0 +1,25 @@
+import { useState } from 'react';
+import { Check, X, CreditCard, LifeBuoy } from 'lucide-react';
+import { PageHead, Badge, Progress, fmtDate, num, inr, Tabs } from '../ui';
+
+const Usage = ({ label, used, limit }) => <div><div className="row between" style={{ fontSize: 13.5, marginBottom: 6 }}><span className="sub">{label}</span><b className="mono">{num(used)} / {limit > 0 ? num(limit) : 'Unlimited'}</b></div><Progress pct={limit > 0 ? used / limit * 100 : 0} /></div>;
+export default function Plan({ c }) {
+  const { feat, go, setSupportDraft } = c; const [cycle, setCycle] = useState('MONTHLY'); if (!feat) return null;
+  const cur = feat.plans.find(p => p.id === feat.plan), stored = feat.plans.find(p => p.id === feat.storedPlan);
+  const labels = feat.featureLabels, rows = Object.keys(labels).filter(k => !['feedback', 'support', 'loyalty'].includes(k));
+  const cell = (p, k) => p.features.includes(k) ? <Check className="ico sm y" /> : <X className="ico sm n" />;
+  const text = (p, k) => k === 'reports_basic' ? (p.features.includes('reports_advanced') ? 'Advanced' : 'Basic') : k === 'analytics_basic' ? (p.features.includes('analytics_advanced') ? 'Advanced' : p.features.includes(k) ? 'Basic' : null) : null;
+  const ask = (p) => { setSupportDraft({ category: 'PLAN', subject: (feat.status === 'FREE' ? 'Upgrade to ' : 'Change plan to ') + p.name + ' (' + (cycle === 'YEARLY' ? 'yearly' : 'monthly') + ')' }); go('support'); };
+  const merged = rows.filter(k => !['reports_advanced', 'analytics_advanced'].includes(k));
+  return <><PageHead title="Plan & billing" sub="What your restaurant can use today"><Tabs tabs={[['MONTHLY', 'Monthly'], ['YEARLY', 'Yearly · 2 months free']]} value={cycle} onChange={setCycle} /></PageHead>
+    <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1.2fr) minmax(0,1fr)', marginBottom: 16 }}>
+      <div className="card pad col" style={{ gap: 12 }}><div className="row between"><div><div className="muted" style={{ fontSize: 13 }}>Current plan</div><h2 style={{ fontSize: 28 }}>{cur.name}</h2></div><Badge tone={feat.status === 'EXPIRED' ? 'err' : feat.status === 'EXPIRING' ? 'warn' : 'brand'}>{feat.status === 'FREE' ? 'Free forever' : feat.status === 'EXPIRED' ? 'Expired' : feat.status === 'EXPIRING' ? 'Expiring soon' : 'Active'}</Badge></div>
+        <p className="sub">{cur.tagline}</p>{feat.storedPlan !== 'FREE' && <div className="row wrap" style={{ gap: 18, fontSize: 14 }}><span><span className="muted">Billing </span><b>{feat.cycle === 'YEARLY' ? 'Yearly' : 'Monthly'}</b></span><span><span className="muted">{feat.status === 'EXPIRED' ? 'Expired on ' : 'Renews on '}</span><b>{fmtDate(feat.expiresAt)}</b></span>{stored && feat.status === 'EXPIRED' && <span className="muted">(was {stored.name})</span>}</div>}
+        <button className="btn soft" style={{ width: 'max-content' }} onClick={() => { setSupportDraft({ category: 'BILLING', subject: 'Renew or change my plan' }); go('support'); }}><LifeBuoy className="ico sm" />Talk to support about billing</button></div>
+      <div className="card pad col" style={{ gap: 14 }}><h3>Usage</h3><Usage label="Tables" used={feat.usage.tables} limit={feat.limits.tables} /><Usage label="Dishes on the menu" used={feat.usage.menu} limit={feat.limits.menu} /><Usage label="Online orders this month" used={feat.usage.ordersMonth} limit={feat.limits.ordersMonth} /></div></div>
+    <div className="tbl-wrap"><table className="matrix"><thead><tr><th>Features</th>{feat.plans.map(p => <th key={p.id} className={p.id === feat.plan ? 'cur' : ''}>{p.name}<div style={{ fontFamily: 'var(--font)', fontSize: 13, fontWeight: 600 }}>{p.monthly === 0 ? 'Free' : inr(cycle === 'YEARLY' ? p.yearly : p.monthly) + (cycle === 'YEARLY' ? '/yr' : '/mo')}</div></th>)}</tr></thead>
+      <tbody>{merged.map(k => <tr key={k}><td>{(k === 'reports_basic' ? 'Sales reports' : k === 'analytics_basic' ? 'Customer analytics' : labels[k])}</td>{feat.plans.map(p => <td key={p.id} className={p.id === feat.plan ? 'cur' : ''}>{text(p, k) ? <b style={{ fontSize: 13 }}>{text(p, k)}</b> : cell(p, k)}</td>)}</tr>)}
+        {[['Tables', 'maxTables', (v) => v], ['Dishes', 'maxMenu', (v) => v > 0 ? v : 'Unlimited'], ['Online orders / month', 'maxOrdersMonth', (v) => v > 0 ? num(v) : 'Unlimited'], ['Storage', 'storageMb', (v) => v >= 1024 ? v / 1024 + ' GB' : v + ' MB']].map(([l, k, f]) => <tr key={k}><td>{l}</td>{feat.plans.map(p => <td key={p.id} className={p.id === feat.plan ? 'cur' : ''}><span className="mono">{f(p[k])}</span></td>)}</tr>)}
+        <tr><td /> {feat.plans.map(p => <td key={p.id} className={p.id === feat.plan ? 'cur' : ''}>{p.id === feat.plan ? <Badge tone="brand">Your plan</Badge> : p.monthly > (cur.monthly || 0) ? <button className="btn sm primary" onClick={() => ask(p)}>Upgrade</button> : <button className="btn sm ghost" onClick={() => ask(p)}>Switch</button>}</td>)}</tr></tbody></table></div>
+    <p className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>Multiple branches are part of the Enterprise plan and are set up with our team. Upgrades are activated by DineQbit after payment.</p></>;
+}

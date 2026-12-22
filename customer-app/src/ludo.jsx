@@ -1,0 +1,110 @@
+import { useEffect, useRef, useState } from 'react';
+import { RotateCcw, Users, Bot, Trophy } from 'lucide-react';
+import { Collect } from './collect';
+
+/* ---------- board geometry (15 x 15 cells, 10 units each) ---------- */
+const LOOP = [[6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],[8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],[13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]];
+const COL = {
+  R: { name: 'Red', c: '#E5383B', d: '#A4161A', start: 0, yard: [0, 0], home: [[7,1],[7,2],[7,3],[7,4],[7,5]], fin: [7, 6.4], dx: [0, 1] },
+  G: { name: 'Green', c: '#2BA84A', d: '#1B7A34', start: 13, yard: [0, 9], home: [[1,7],[2,7],[3,7],[4,7],[5,7]], fin: [6.4, 7], dx: [1, 0] },
+  Y: { name: 'Yellow', c: '#F5C400', d: '#B38F00', start: 26, yard: [9, 9], home: [[7,13],[7,12],[7,11],[7,10],[7,9]], fin: [7, 7.6], dx: [0, 1] },
+  B: { name: 'Blue', c: '#1E96F0', d: '#1368AB', start: 39, yard: [9, 0], home: [[13,7],[12,7],[11,7],[10,7],[9,7]], fin: [7.6, 7], dx: [1, 0] },
+};
+const SAFE = new Set([0, 13, 26, 39, 8, 21, 34, 47]), STARS = [8, 21, 34, 47], SLOT = [[2, 2], [2, 4], [4, 2], [4, 4]];
+const U = 10;
+/** Where a token is, in cell units [row, column]. step: -1 yard, 0..50 track, 51..55 home column, 56 finished. */
+function place(color, step, i) {
+  const k = COL[color];
+  if (step < 0) return [k.yard[0] + SLOT[i][0], k.yard[1] + SLOT[i][1]];
+  if (step <= 50) { const [r, c] = LOOP[(k.start + step) % 52]; return [r + .5, c + .5]; }
+  if (step <= 55) { const [r, c] = k.home[step - 51]; return [r + .5, c + .5]; }
+  const o = (i - 1.5) * .3; return [k.fin[0] + k.dx[0] * o, k.fin[1] + k.dx[1] * o];
+}
+const canMove = (s, v) => s === -1 ? v === 6 : s + v <= 56;
+const clone = (t) => Object.fromEntries(Object.entries(t).map(([k, a]) => [k, [...a]]));
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+
+function Die({ v, rolling, color, onClick, disabled }) {
+  return <button className={'die' + (rolling ? ' rolling' : '')} style={{ '--dc': color }} onClick={onClick} disabled={disabled} aria-label="Roll the dice">
+    <span className="die-face">{Array.from({ length: 9 }, (_, i) => <i key={i} className={v && PIPS[v].includes(i) ? 'on' : ''} />)}</span></button>;
+}
+
+function Board({ order, tokens, movable, onPick }) {
+  const cells = [];
+  LOOP.forEach(([r, c], idx) => cells.push(<rect key={'l' + idx} x={c * U} y={r * U} width={U} height={U} fill={[0, 13, 26, 39].includes(idx) ? Object.values(COL).find(v => v.start === idx).c : '#fff'} stroke="#cfd4cf" strokeWidth=".35" />));
+  Object.entries(COL).forEach(([k, v]) => v.home.forEach(([r, c], i) => cells.push(<rect key={k + 'h' + i} x={c * U} y={r * U} width={U} height={U} fill={v.c} stroke="#ffffff55" strokeWidth=".35" />)));
+  const groups = {}; order.forEach(col => tokens[col].forEach((s, i) => { const p = place(col, s, i), key = s < 0 ? col + 'y' + i : p.join(','); (groups[key] = groups[key] || []).push({ col, i, s, p }); }));
+  const star = (x, y) => <polygon points={[0, 1, 2, 3, 4].map(k => { const a = -Math.PI / 2 + k * 4 * Math.PI / 5; return (x + Math.cos(a) * 3.3).toFixed(2) + ',' + (y + Math.sin(a) * 3.3).toFixed(2); }).join(' ')} fill="#b9bfb9" />;
+  return <svg viewBox="0 0 150 150" className="lboard" role="img" aria-label="Ludo board">
+    <defs>{Object.entries(COL).map(([k, v]) => <radialGradient key={k} id={'g' + k} cx=".35" cy=".3" r=".8"><stop offset="0" stopColor="#fff" stopOpacity=".7" /><stop offset=".35" stopColor={v.c} /><stop offset="1" stopColor={v.d} /></radialGradient>)}</defs>
+    <rect width="150" height="150" rx="5" fill="#fff" />
+    {Object.entries(COL).map(([k, v]) => <g key={k}><rect x={v.yard[1] * U} y={v.yard[0] * U} width={6 * U} height={6 * U} fill={v.c} /><rect x={(v.yard[1] + 1) * U} y={(v.yard[0] + 1) * U} width={4 * U} height={4 * U} rx="3" fill="#fff" />{SLOT.map(([a, b], i) => <circle key={i} cx={(v.yard[1] + b) * U} cy={(v.yard[0] + a) * U} r="4.3" fill={v.c} opacity=".22" />)}</g>)}
+    {cells}
+    {STARS.map(i => <g key={i}>{star((LOOP[i][1] + .5) * U, (LOOP[i][0] + .5) * U)}</g>)}
+    <polygon points="60,60 60,90 75,75" fill={COL.R.c} /><polygon points="60,60 90,60 75,75" fill={COL.G.c} /><polygon points="90,60 90,90 75,75" fill={COL.Y.c} /><polygon points="60,90 90,90 75,75" fill={COL.B.c} />
+    {[['→', 7, 0, COL.R.c], ['↓', 0, 7, COL.G.c], ['←', 7, 14, COL.Y.c], ['↑', 14, 7, COL.B.c]].map(([t, r, c, f]) => <text key={t} x={(c + .5) * U} y={(r + .5) * U + 2.2} textAnchor="middle" fontSize="7" fontWeight="700" fill={f}>{t}</text>)}
+    {Object.values(groups).flatMap(g => g.map((t, n) => { const off = (n - (g.length - 1) / 2) * 2.8, x = t.p[1] * U + (t.s >= 0 ? off : 0), y = t.p[0] * U, can = movable.some(m => m.col === t.col && m.i === t.i);
+      return <g key={t.col + t.i} className={'pin' + (can ? ' can' : '')} style={{ transform: `translate(${x}px,${y}px)`, cursor: can ? 'pointer' : 'default' }} onClick={() => can && onPick(t.col, t.i)}>
+        {can && <circle r="6.2" className="pin-ring" fill="none" stroke="#fff" strokeWidth="1.2" />}<ellipse cy="3.9" rx="3.2" ry="1.1" fill="rgba(0,0,0,.28)" />
+        <path d="M0,3.7 C-1.3,1.9 -3.9,.3 -3.9,-2.3 A3.9,3.9 0 0 1 3.9,-2.3 C3.9,.3 1.3,1.9 0,3.7Z" fill={`url(#g${t.col})`} stroke={COL[t.col].d} strokeWidth=".5" /><circle cy="-2.3" r="1.9" fill="#fff" opacity=".95" /><circle cy="-2.3" r="1" fill={COL[t.col].c} />
+        <circle r="6" fill="transparent" /></g>; }))}
+  </svg>;
+}
+
+function Setup({ onStart }) {
+  const [n, setN] = useState(4), [mode, setMode] = useState('bot');
+  return <div className="card pad col" style={{ gap: 14 }}><div><h3 style={{ fontSize: 20 }}>Ludo</h3><p className="sub" style={{ fontSize: 14, marginTop: 4 }}>Bring all 4 tokens home first. Roll a 6 to leave your yard. A 6, a capture or reaching home gives another turn. Stars and start squares are safe.</p></div>
+    <div hidden={mode === 'bot'}><div className="lbl" style={{ marginBottom: 6 }}>Players</div><div className="seg">{[2, 4].map(v => <button key={v} className={n === v ? 'on' : ''} onClick={() => setN(v)}>{v} players</button>)}</div></div>
+    <div><div className="lbl" style={{ marginBottom: 6 }}>Play against</div><div className="seg"><button className={mode === 'bot' ? 'on' : ''} onClick={() => setMode('bot')}><Bot className="ico sm" />Computer</button><button className={mode === 'local' ? 'on' : ''} onClick={() => setMode('local')}><Users className="ico sm" />Friends on this phone</button></div></div>
+    <button className="btn primary xl block" onClick={() => onStart({ n: mode === 'bot' ? 2 : n, mode })}>Start game</button><p className="muted" style={{ fontSize: 12.5 }}>{mode === 'bot' ? 'Win to earn coins.' : 'Friendly game, no coins.'}</p></div>;
+}
+
+function Match({ cfg, me, submit, onExit }) {
+  const order = cfg.n === 2 ? ['R', 'Y'] : ['R', 'G', 'Y', 'B'], bots = order.map((c, i) => cfg.mode === 'bot' && i > 0);
+  const names = order.map((c, i) => i === 0 ? (me || 'You') : cfg.mode === 'bot' ? (cfg.n === 2 ? 'Computer' : 'Computer ' + i) : 'Player ' + (i + 1));
+  const R = useRef({ tokens: Object.fromEntries(order.map(c => [c, [-1, -1, -1, -1]])), turn: 0, phase: 'roll', die: null, rolling: false, movable: [], msg: '', winner: -1, sixes: 0 });
+  const [st, setSt] = useState(R.current), alive = useRef(true); const upd = (p) => { R.current = { ...R.current, ...p }; if (alive.current) setSt(R.current); };
+  useEffect(() => () => { alive.current = false; }, []);
+
+  const endTurn = (extra) => { const s = R.current; if (!extra) upd({ turn: (s.turn + 1) % order.length, sixes: 0 }); upd({ phase: 'roll', movable: [] }); };
+  const pick = (color, can, v) => { const t = R.current.tokens, k = COL[color];
+    const sc = (i) => { const s = t[color][i], ns = s === -1 ? 0 : s + v; let x = ns; if (ns === 56) x += 200; if (s === -1) x += 60;
+      if (ns <= 50) { const idx = (k.start + ns) % 52; if (SAFE.has(idx)) x += 25; else if (order.some(o => o !== color && t[o].some(s2 => s2 >= 0 && s2 <= 50 && (COL[o].start + s2) % 52 === idx))) x += 120; }
+      if (s >= 0 && s <= 50 && !SAFE.has((k.start + s) % 52)) x += 8; return x + Math.random() * 3; };
+    return can.map(i => [i, sc(i)]).sort((a, b) => b[1] - a[1])[0][0]; };
+  const doMove = async (color, i, v) => {
+    const turn = R.current.turn; upd({ phase: 'anim', movable: [], msg: '' }); const t = clone(R.current.tokens), s = t[color][i];
+    const path = s === -1 ? [0] : Array.from({ length: v }, (_, k) => s + 1 + k);
+    for (const ns of path) { t[color][i] = ns; upd({ tokens: clone(t) }); await sleep(s === -1 ? 260 : 160); if (!alive.current) return; }
+    const ns = t[color][i]; let cap = false;
+    if (ns >= 0 && ns <= 50) { const idx = (COL[color].start + ns) % 52; if (!SAFE.has(idx)) order.forEach(o => { if (o !== color) t[o] = t[o].map(s2 => (s2 >= 0 && s2 <= 50 && (COL[o].start + s2) % 52 === idx) ? (cap = true, -1) : s2); }); }
+    if (cap) { upd({ tokens: clone(t), msg: names[turn] + ' sent a token home!' }); await sleep(600); if (!alive.current) return; }
+    if (t[color].every(x => x === 56)) { upd({ tokens: clone(t), winner: turn, phase: 'over', msg: names[turn] + ' wins!' }); return; }
+    endTurn(v === 6 || cap || ns === 56);
+  };
+  const roll = async () => {
+    const s0 = R.current; if (s0.phase !== 'roll' || s0.winner >= 0) return; upd({ phase: 'rolling', rolling: true, movable: [], msg: '' });
+    for (let k = 0; k < 8; k++) { upd({ die: 1 + Math.floor(Math.random() * 6) }); await sleep(75); if (!alive.current) return; }
+    const v = 1 + Math.floor(Math.random() * 6), s = R.current, color = order[s.turn]; upd({ die: v, rolling: false, sixes: v === 6 ? s.sixes + 1 : 0 });
+    if (v === 6 && R.current.sixes >= 3) { upd({ msg: 'Three sixes in a row — turn passes' }); await sleep(1000); return endTurn(false); }
+    const can = [0, 1, 2, 3].filter(i => canMove(R.current.tokens[color][i], v));
+    if (!can.length) { upd({ msg: names[s.turn] + ' rolled ' + v + ' — no move' }); await sleep(950); return endTurn(false); }
+    upd({ phase: 'move', movable: can.map(i => ({ col: color, i })), msg: bots[s.turn] || can.length === 1 ? '' : 'Tap a glowing token to move ' + v });
+    if (bots[s.turn] || can.length === 1) { await sleep(bots[s.turn] ? 700 : 450); if (!alive.current) return; doMove(color, bots[s.turn] ? pick(color, can, v) : can[0], v); }
+  };
+  useEffect(() => { if (st.phase === 'roll' && st.winner < 0 && bots[st.turn]) { const t = setTimeout(roll, 850); return () => clearTimeout(t); } }, [st.phase, st.turn]);
+  const color = order[st.turn], k = COL[color], mine = !bots[st.turn];
+  return <div className="col" style={{ gap: 12 }}>
+    <div className="lplayers">{order.map((c, i) => <div key={c} className={'lp' + (i === st.turn && st.winner < 0 ? ' on' : '')} style={{ '--pc': COL[c].c }}><i />{names[i]}<b>{st.tokens[c].filter(x => x === 56).length}/4</b></div>)}</div>
+    <Board order={order} tokens={st.tokens} movable={st.movable} onPick={(c, i) => st.phase === 'move' && doMove(c, i, st.die)} />
+    {st.winner < 0 ? <div className="lcontrols"><Die v={st.die} rolling={st.rolling} color={k.c} disabled={st.phase !== 'roll' || !mine} onClick={roll} />
+      <div className="grow"><b style={{ color: k.d }}>{mine ? (cfg.mode === 'bot' ? 'Your turn' : names[st.turn] + "'s turn") : names[st.turn] + ' is playing…'}</b><div className="sub" style={{ fontSize: 13.5, minHeight: 20 }}>{st.msg || (st.phase === 'roll' && mine ? 'Tap the dice to roll' : '')}</div></div></div>
+      : <div className="card pad col" style={{ alignItems: 'center', textAlign: 'center' }}><Trophy className="ico lg" style={{ color: 'var(--accent)' }} /><h3>{names[st.winner]} wins!</h3>{cfg.mode === 'bot' ? <Collect game="ludo" score={st.winner === 0 ? 1000 : 200} submit={submit} label={st.winner === 0 ? 'Collect your win coins' : 'Collect coins'} /> : <span className="sub">Great game!</span>}</div>}
+    <div className="row" style={{ gap: 8 }}><button className="btn block" onClick={onExit}><RotateCcw className="ico sm" />New game</button></div></div>;
+}
+export default function Ludo({ submit, me }) {
+  const [cfg, setCfg] = useState(null); const [k, setK] = useState(0);
+  return cfg ? <Match key={k} cfg={cfg} me={me} submit={submit} onExit={() => { setCfg(null); setK(k + 1); }} /> : <Setup onStart={setCfg} />;
+}
+export const __test = { place, LOOP, COL, canMove, SAFE };

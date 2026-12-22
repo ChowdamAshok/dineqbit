@@ -1,0 +1,33 @@
+# Copy this file to "local.properties" (same folder as pom.xml) and fill in your values.
+# Never share or upload local.properties.
+
+# Neon dashboard > Connect (Connection pooling OFF):  postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require
+spring.datasource.url=jdbc:postgresql://HOST/DBNAME?sslmode=require
+spring.datasource.username=USER
+spring.datasource.password=PASSWORD
+
+# Secret used to sign login tokens (any long random text, 32+ characters)
+JWT_SECRET=put-a-long-random-string-here-at-least-32-characters
+
+# YOUR platform-owner login. Use it in the Admin panel to create restaurants and issue their admin logins.
+SUPER_EMAIL=you@example.com
+SUPER_PASSWORD=choose-a-strong-password
+
+# ---- going live (optional while developing) ----
+# APP_ENV=production
+# Websites allowed to call the API, comma separated (admin, kitchen, super admin and customer app URLs):
+# CORS_ORIGINS=https://admin.example.com,https://kitchen.example.com,https://owner.example.com,https://order.example.com
+# Where nightly database backups and log files are written. Use a persistent disk and download copies regularly.
+# BACKUP_DIR=/var/data/dineqbit/backups
+# LOG_DIR=/var/data/dineqbit/logs
+# BACKUP_KEEP=14
+
+# ---- "Forgot password" emails (optional). Without this, reset codes are only printed in this terminal while developing. ----
+# Gmail: turn on 2-step verification, then create an "App password" and use it below.
+# spring.mail.host=smtp.gmail.com
+# spring.mail.port=587
+# spring.mail.username=you@gmail.com
+# spring.mail.password=your-16-letter-app-password
+# spring.mail.properties.mail.smtp.auth=true
+# spring.mail.properties.mail.smtp.starttls.enable=true
+# app.mail.from=you@gmail.com

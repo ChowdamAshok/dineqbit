@@ -1,0 +1,35 @@
+import { useEffect, useState } from 'react';
+import { Plus, Pencil, Trash2, Ticket, Copy } from 'lucide-react';
+import { PageHead, Modal, Field, Badge, Empty, Switch, Progress, inr, fmtDate, confirmBox, toast } from '../ui';
+
+const blank = { code: '', title: '', kind: 'PERCENT', amount: '', minOrder: '', maxDiscount: '', usageLimit: '', perCustomer: '', expiresDate: '', active: true, visible: true };
+const status = (c) => !c.active ? ['Paused', ''] : c.expiresAt && new Date(c.expiresAt) < new Date() ? ['Expired', 'err'] : c.usageLimit && c.usedCount >= c.usageLimit ? ['Used up', 'warn'] : ['Live', 'ok'];
+export default function Coupons({ c }) {
+  const { A } = c; const [list, setList] = useState(null), [ed, setEd] = useState(null), [busy, setBusy] = useState(false);
+  const load = () => A('/api/coupons').then(setList).catch(e => toast.err(e.message)); useEffect(() => { load(); }, []);
+  const set = (k) => (e) => setEd({ ...ed, [k]: e.target.value });
+  const save = async () => { setBusy(true); try { await A('/api/coupons', { method: 'POST', body: JSON.stringify({ id: ed.id, code: ed.code, title: ed.title, kind: ed.kind, amount: +ed.amount, minOrder: +ed.minOrder || null, maxDiscount: +ed.maxDiscount || null, usageLimit: +ed.usageLimit || null, perCustomer: +ed.perCustomer || null,
+    expiresAt: ed.expiresDate ? new Date(ed.expiresDate + 'T23:59:59').toISOString() : null, active: ed.active, visible: ed.visible }) }); toast('Coupon saved'); setEd(null); load(); } catch (e) { toast.err(e.message); } setBusy(false); };
+  const toggle = async (x) => { try { await A(`/api/coupons/${x.id}/active?value=${!x.active}`, { method: 'PATCH' }); load(); } catch (e) { toast.err(e.message); } };
+  const del = async (x) => { if (!await confirmBox('Delete coupon ' + x.code + '?', { danger: true, ok: 'Delete', title: 'Delete coupon' })) return; await A('/api/coupons/' + x.id, { method: 'DELETE' }); load(); };
+  const edit = (x) => setEd({ ...blank, ...x, minOrder: x.minOrder || '', maxDiscount: x.maxDiscount || '', usageLimit: x.usageLimit || '', perCustomer: x.perCustomer || '', expiresDate: x.expiresAt ? x.expiresAt.slice(0, 10) : '' });
+  return <><PageHead title="Coupons" sub="Offer discount codes that guests apply on their cart"><button className="btn primary" onClick={() => setEd({ ...blank })}><Plus className="ico sm" />New coupon</button></PageHead>
+    {list && !list.length ? <div className="card"><Empty icon={Ticket} title="No coupons yet" hint="Create a code like WELCOME10 to bring guests back."><button className="btn primary" onClick={() => setEd({ ...blank })}>Create coupon</button></Empty></div> :
+      <div className="grid g3">{(list || []).map((x, i) => { const [sl, st] = status(x); return <div key={x.id} className="card pad col rise hover" style={{ '--i': i, gap: 12 }}>
+        <div className="row between"><button className="row" style={{ gap: 8 }} onClick={() => { navigator.clipboard?.writeText(x.code); toast('Code copied'); }} title="Copy code"><b style={{ fontFamily: 'var(--display)', fontSize: 20, letterSpacing: '.06em' }}>{x.code}</b><Copy className="ico sm muted" /></button><Badge tone={st}>{sl}</Badge></div>
+        <div><b style={{ fontSize: 22, fontFamily: 'var(--display)', color: 'var(--brand)' }}>{x.kind === 'FLAT' ? inr(x.amount) : x.amount + '%'} off</b><div className="muted" style={{ fontSize: 13 }}>{x.title || 'No description'}</div></div>
+        <div className="muted" style={{ fontSize: 12.5, display: 'grid', gap: 2 }}>{x.minOrder > 0 && <span>Min. order {inr(x.minOrder)}</span>}{x.maxDiscount > 0 && x.kind === 'PERCENT' && <span>Up to {inr(x.maxDiscount)} off</span>}{x.perCustomer > 0 && <span>{x.perCustomer} use per guest</span>}<span>{x.expiresAt ? 'Valid until ' + fmtDate(x.expiresAt) : 'No expiry'}</span>{!x.visible && <span>Hidden from the cart list</span>}</div>
+        <div><div className="row between" style={{ fontSize: 12.5, marginBottom: 5 }}><span className="muted">Used</span><b>{x.usedCount || 0}{x.usageLimit ? ' / ' + x.usageLimit : ''}</b></div>{x.usageLimit ? <Progress pct={(x.usedCount || 0) / x.usageLimit * 100} /> : null}</div>
+        <div className="row between"><div className="row" style={{ gap: 8 }}><Switch on={x.active} onChange={() => toggle(x)} label="Active" /><span className="muted" style={{ fontSize: 13 }}>{x.active ? 'Active' : 'Paused'}</span></div><div><button className="btn ghost icon sm" onClick={() => edit(x)}><Pencil className="ico sm" /></button><button className="btn ghost icon sm" onClick={() => del(x)}><Trash2 className="ico sm" style={{ color: 'var(--err)' }} /></button></div></div></div>; })}</div>}
+    <Modal open={!!ed} onClose={() => setEd(null)} wide title={ed?.id ? 'Edit coupon' : 'New coupon'} footer={<><button className="btn ghost" onClick={() => setEd(null)}>Cancel</button><button className="btn primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save coupon'}</button></>}>
+      {ed && <div className="grid g2" style={{ gap: 14 }}><Field label="Code" hint="Letters and numbers, 3–20"><input className="input" value={ed.code} onChange={e => setEd({ ...ed, code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })} maxLength={20} autoFocus /></Field>
+        <Field label="Short description" hint="Shown to guests"><input className="input" value={ed.title || ''} onChange={set('title')} maxLength={80} placeholder="e.g. 10% off for new guests" /></Field>
+        <Field label="Discount type"><div className="tabs">{[['PERCENT', 'Percent'], ['FLAT', 'Flat ₹']].map(([k, l]) => <button key={k} className={'tab' + (ed.kind === k ? ' on' : '')} onClick={() => setEd({ ...ed, kind: k })}>{l}</button>)}</div></Field>
+        <Field label={ed.kind === 'FLAT' ? 'Amount off (₹)' : 'Percent off'}><input className="input" type="number" min="1" max={ed.kind === 'FLAT' ? undefined : 100} value={ed.amount} onChange={set('amount')} /></Field>
+        <Field label="Minimum order (₹)" hint="Before GST. Empty = none"><input className="input" type="number" min="0" value={ed.minOrder} onChange={set('minOrder')} /></Field>
+        <Field label="Maximum discount (₹)" hint="Caps a percent coupon"><input className="input" type="number" min="0" value={ed.maxDiscount} onChange={set('maxDiscount')} disabled={ed.kind === 'FLAT'} /></Field>
+        <Field label="Total uses allowed" hint="Empty = unlimited"><input className="input" type="number" min="0" value={ed.usageLimit} onChange={set('usageLimit')} /></Field>
+        <Field label="Uses per guest" hint="Guests must log in if set"><input className="input" type="number" min="0" value={ed.perCustomer} onChange={set('perCustomer')} /></Field>
+        <Field label="Valid until"><input className="input" type="date" value={ed.expiresDate} onChange={set('expiresDate')} /></Field>
+        <Field label="Show in cart"><div className="row"><Switch on={ed.visible} onChange={v => setEd({ ...ed, visible: v })} label="Visible" /><span className="muted" style={{ fontSize: 13 }}>{ed.visible ? 'Guests see it as an offer' : 'Only guests who know the code'}</span></div></Field></div>}</Modal></>;
+}
