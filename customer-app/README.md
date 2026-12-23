@@ -1,1 +1,0 @@
-Customer app for DineQbit. Needs the backend from admin-panel.zip on :8080. Run: npm install && npm run dev. Open with ?table=N. Flow: menu > cart (5% GST) > pay > 20-min session > login > coins, games, leaderboard, order tracking.

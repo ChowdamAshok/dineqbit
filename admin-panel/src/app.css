@@ -42,3 +42,6 @@
 .chip,.pill,.tab,.sbtn,.vtog,.addbtn,.btn,.kbtn,.note,.notetag{padding-top:1px}
 .btn.icon,.pill.icon{padding-top:0}
 .cbadge,.nb,.mb-c,.avatar,.stamp{padding-top:1px}
+
+@media(max-width:700px){.main{padding:0 12px 70px!important}.grid{grid-template-columns:minmax(0,1fr)!important}.row,.top{flex-wrap:wrap}.board{grid-template-columns:minmax(0,1fr)!important}.card{max-width:100%;overflow-x:auto}table{min-width:520px}input,select,textarea{font-size:16px!important;max-width:100%}}
+@media(max-width:700px){.top{flex-wrap:nowrap!important;gap:8px!important}.top h2{font-size:15px!important}.top>*{min-width:0}.row.wrap>.grow{flex:1 0 100%}}

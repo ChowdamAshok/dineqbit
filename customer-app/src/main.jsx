@@ -1,3 +1,4 @@
+import './persist';
 import './presence';
 import React from 'react';
 import { createRoot } from 'react-dom/client';

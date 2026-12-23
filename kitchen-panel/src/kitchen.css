@@ -42,3 +42,20 @@ body{font-size:16px}
 .chip,.pill,.tab,.sbtn,.vtog,.addbtn,.btn,.kbtn,.note,.notetag{padding-top:1px}
 .btn.icon,.pill.icon{padding-top:0}
 .cbadge,.nb,.mb-c,.avatar,.stamp{padding-top:1px}
+
+@media(max-width:700px){.main{padding:0 12px 70px!important}.grid{grid-template-columns:minmax(0,1fr)!important}.row,.top{flex-wrap:wrap}.board{grid-template-columns:minmax(0,1fr)!important}.card{max-width:100%;overflow-x:auto}table{min-width:520px}input,select,textarea{font-size:16px!important;max-width:100%}}
+@media(max-width:700px){
+  html,body{overflow-x:hidden}
+  .kt-top{display:flex!important;flex-wrap:wrap!important;height:auto!important;gap:8px!important;padding:8px 12px!important}
+  .kt-top>*{min-width:0}
+  .kt-tabs{order:9;flex:0 0 100%!important;width:100%!important;max-width:100%;display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;margin:0!important}
+  .kt-tabs>*{flex:0 0 auto}
+  .row.wrap>.grow{flex:1 0 100%}
+}
+@media(max-width:700px){
+  .kt-clock{display:none}
+  .kt-brand{margin-right:auto!important}
+  .kt-brand small{display:block;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .kt-top>div:last-of-type{margin-left:auto}
+  .kt-top .menu-pop{position:fixed!important;top:60px!important;right:12px!important;left:auto!important;width:min(260px,calc(100vw - 24px));min-width:0!important;z-index:100}
+}

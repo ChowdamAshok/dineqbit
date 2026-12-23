@@ -57,9 +57,9 @@ export function NoteEditor({ value = '', onChange, chips }) {
 
 export function Loyalty({ user, goal, onLogin }) {
   if (!goal) return null; const st = Math.min(goal, user?.stamps || 0), free = user?.freeStarters || 0, left = goal - st;
-  return <div className="card loyal rise"><div className="lt"><h4><Gift className="ico" style={{ color: 'var(--accent)' }} />Free starter rewards</h4><span className="badge accent">Every {goal} orders</span></div>
+  return <div className="card loyal rise"><div className="lt"><h4><Gift className="ico" style={{ color: 'var(--accent)' }} />Free starter rewards</h4><span className="badge accent">{goal} days in a row</span></div>
     <div className="stamps">{Array.from({ length: goal }, (_, i) => <div key={i} className={'stamp' + (i < st ? ' on' : i === goal - 1 ? ' gift' : '')} style={{ '--i': i }}>{i < st ? <Check className="ico sm" /> : i === goal - 1 ? <Gift className="ico sm" /> : i + 1}</div>)}</div>
-    {user ? <p className="sub" style={{ marginTop: 12, fontSize: 13.5 }}>{left === 1 ? 'One more order and your next starter is free.' : left + ' more orders to your next free starter.'}</p>
+    {user ? <p className="sub" style={{ marginTop: 12, fontSize: 13.5 }}>{left === 1 ? 'One more day in a row and your next starter is free.' : left + ' more days to your next free starter.'}</p>
       : <div className="row between" style={{ marginTop: 12 }}><span className="sub" style={{ fontSize: 13.5 }}>Log in to start collecting stamps.</span><button className="btn sm soft" onClick={onLogin}>Log in</button></div>}
     {free > 0 && <div className="reward"><Gift className="ico" />You have {free} free starter{free > 1 ? 's' : ''}! Add a starter to your cart and claim it there.</div>}</div>;
 }
