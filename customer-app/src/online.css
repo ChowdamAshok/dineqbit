@@ -1,0 +1,10 @@
+.ol-invite{position:fixed;z-index:400;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));max-width:496px;margin:auto;display:flex;align-items:center;gap:10px;padding:12px;border-radius:18px;background:#14201a;color:#fff;box-shadow:0 14px 36px #0006;animation:olDrop .45s cubic-bezier(.2,.9,.3,1.3) both}
+.ol-invite>span{font-size:28px}.ol-invite div{flex:1;min-width:0;display:flex;flex-direction:column}.ol-invite small{opacity:.7}
+.ol-invite button{padding:9px 14px;border-radius:99px;color:#fff;font-weight:700}.ol-invite .yes{background:#23a55a}
+.ol-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);animation:olDrop .3s ease both}
+.ol-code{font:800 38px var(--display);letter-spacing:.2em}
+.ol-radar{position:relative;width:110px;height:110px;margin:8px auto;display:grid;place-items:center;font-size:40px}
+.ol-radar::before,.ol-radar::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid var(--brand);animation:olPing 2s ease-out infinite}
+.ol-radar::after{animation-delay:1s}
+@keyframes olDrop{from{opacity:0;transform:translateY(-24px)}}
+@keyframes olPing{from{transform:scale(.45);opacity:1}to{transform:scale(1.25);opacity:0}}

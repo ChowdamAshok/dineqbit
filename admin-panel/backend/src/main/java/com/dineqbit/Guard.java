@@ -34,7 +34,7 @@ public class Guard extends OncePerRequestFilter {
       c.doFilter(q, r);
     } finally {
       long ms = (System.nanoTime() - t0) / 1_000_000; int st = r.getStatus(); pf.record(m, p, st, ms);
-      if (p.startsWith("/api/") && !p.equals("/api/health")) {
+      if (p.startsWith("/api/") && !p.equals("/api/health") && !(p.startsWith("/api/ludo/") && st < 400 && ms <= 1000)) { // ludo polls every second: log only problems
         String who = "-"; String a = q.getHeader("Authorization");
         if (a != null && a.startsWith("Bearer ")) { Map<String, Object> cl = Jwt.verify(secret, a.substring(7)); if (cl != null) who = cl.get("role") + "#" + cl.get("sub"); }
         String line = m + " " + p + " " + st + " " + ms + "ms ip=" + q.getRemoteAddr() + " user=" + who;

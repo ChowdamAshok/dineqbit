@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-const SUPPORT_EMAIL = 'support@dineqbit.com';
+const SUPPORT_EMAIL = 'dineqbit@gmail.com';
 const SUPPORT_PHONE = ''; // add your customer care number here, e.g. '+91 XXXXX XXXXX'
 
 const DOCS = {

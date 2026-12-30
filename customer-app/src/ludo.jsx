@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { RotateCcw, Users, Bot, Trophy } from 'lucide-react';
 import { Collect } from './collect';
+import { OnlineLobby, ludoApi } from './online';
 
 /* ---------- board geometry (15 x 15 cells, 10 units each) ---------- */
 const LOOP = [[6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],[8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],[13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]];
@@ -52,19 +53,39 @@ function Board({ order, tokens, movable, onPick }) {
   </svg>;
 }
 
-function Setup({ onStart }) {
-  const [n, setN] = useState(4), [mode, setMode] = useState('bot');
-  return <div className="card pad col" style={{ gap: 14 }}><div><h3 style={{ fontSize: 20 }}>Ludo</h3><p className="sub" style={{ fontSize: 14, marginTop: 4 }}>Bring all 4 tokens home first. Roll a 6 to leave your yard. A 6, a capture or reaching home gives another turn. Stars and start squares are safe.</p></div>
-    <div hidden={mode === 'bot'}><div className="lbl" style={{ marginBottom: 6 }}>Players</div><div className="seg">{[2, 4].map(v => <button key={v} className={n === v ? 'on' : ''} onClick={() => setN(v)}>{v} players</button>)}</div></div>
-    <div><div className="lbl" style={{ marginBottom: 6 }}>Play against</div><div className="seg"><button className={mode === 'bot' ? 'on' : ''} onClick={() => setMode('bot')}><Bot className="ico sm" />Computer</button><button className={mode === 'local' ? 'on' : ''} onClick={() => setMode('local')}><Users className="ico sm" />Friends on this phone</button></div></div>
-    <button className="btn primary xl block" onClick={() => onStart({ n: mode === 'bot' ? 2 : n, mode })}>Start game</button><p className="muted" style={{ fontSize: 12.5 }}>{mode === 'bot' ? 'Win to earn coins.' : 'Friendly game, no coins.'}</p></div>;
+function Setup({ me, joinCode, onStart }) {
+  const [n, setN] = useState(2), [mode, setMode] = useState(joinCode ? 'online' : 'bot'), [names, setNames] = useState([me || '', '', '', '']);
+  const start = () => onStart({ n, mode, names: Array.from({ length: n }, (_, i) => names[i].trim() || (i === 0 ? me || 'You' : mode === 'bot' ? (n === 2 ? 'Computer' : 'Computer ' + i) : 'Player ' + (i + 1))) });
+  return <div className="card pad col" style={{ gap: 14 }}><div><h3 style={{ fontSize: 20 }}>Ludo</h3><p className="sub" style={{ fontSize: 14, marginTop: 4 }}>Roll a 6 to leave your yard. First to bring all 4 tokens home wins.</p></div>
+    <div className="seg">{[['bot', 'Computer'], ['local', 'This phone'], ['online', 'Online']].map(([k, t]) => <button key={k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{t}</button>)}</div>
+    {mode === 'online' ? <OnlineLobby name={me} joinCode={joinCode} onStart={onStart} /> : <>
+      <div className="seg">{[2, 3, 4].map(v => <button key={v} className={n === v ? 'on' : ''} onClick={() => setN(v)}>{v} players</button>)}</div>
+      {Array.from({ length: mode === 'local' ? n : 1 }, (_, i) => <label key={i} className="row" style={{ gap: 10 }}><i style={{ width: 16, height: 16, flex: 'none', borderRadius: 9, background: COL[(n === 2 ? ['R', 'Y'] : ['R', 'G', 'Y', 'B'])[i]].c }} /><input className="input grow" maxLength={14} placeholder={'Player ' + (i + 1) + ' name'} value={names[i]} onChange={e => setNames(a => a.map((x, j) => j === i ? e.target.value : x))} /></label>)}
+      <button className="btn primary xl block" onClick={start}>Start game</button><p className="muted" style={{ fontSize: 12.5 }}>{mode === 'bot' ? 'Win to earn coins.' : 'Friendly game, no coins.'}</p></>}</div>;
 }
 
 function Match({ cfg, me, submit, onExit }) {
-  const order = cfg.n === 2 ? ['R', 'Y'] : ['R', 'G', 'Y', 'B'], bots = order.map((c, i) => cfg.mode === 'bot' && i > 0);
-  const names = order.map((c, i) => i === 0 ? (me || 'You') : cfg.mode === 'bot' ? (cfg.n === 2 ? 'Computer' : 'Computer ' + i) : 'Player ' + (i + 1));
-  const R = useRef({ tokens: Object.fromEntries(order.map(c => [c, [-1, -1, -1, -1]])), turn: 0, phase: 'roll', die: null, rolling: false, movable: [], msg: '', winner: -1, sixes: 0 });
-  const [st, setSt] = useState(R.current), alive = useRef(true); const upd = (p) => { R.current = { ...R.current, ...p }; if (alive.current) setSt(R.current); };
+  const online = cfg.mode === 'online', order = cfg.n === 2 ? ['R', 'Y'] : ['R', 'G', 'Y', 'B'].slice(0, cfg.n), bots = order.map((c, i) => cfg.mode === 'bot' && i > 0);
+  const names = cfg.names;
+  const R = useRef({ tokens: Object.fromEntries(order.map(c => [c, [-1, -1, -1, -1]])), turn: 0, phase: 'roll', die: null, rolling: false, movable: [], msg: '', winner: -1, sixes: 0, seq: 0 });
+  const [st, setSt] = useState(R.current), alive = useRef(true); const dirty = useRef(false), [gone, setGone] = useState('');
+  const upd = (p) => { const driving = online && R.current.turn === cfg.seat; R.current = { ...R.current, ...p, seq: R.current.seq + 1 }; if (driving) dirty.current = true; if (alive.current) setSt(R.current); };
+  // online: the player whose turn it is sends the board; everyone else copies it
+  useEffect(() => {
+    if (!online) return; let on = true, timer;
+    const sync = async () => {
+      const send = dirty.current ? R.current : undefined; dirty.current = false;
+      try {
+        const r = await ludoApi(`/rooms/${cfg.code}/sync`, me, send ? { state: send } : {});
+        if (!on) return;
+        if (r.left) return setGone(r.left + ' left the game.');
+        if (r.state && r.state.seq > R.current.seq) { R.current = r.state; setSt(r.state); }
+        setGone('');
+      } catch (e) { if (send) dirty.current = true; if (on) setGone(e.message); }
+      if (on) timer = setTimeout(sync, 800);
+    };
+    sync(); return () => { on = false; clearTimeout(timer); };
+  }, []);
   useEffect(() => () => { alive.current = false; }, []);
 
   const endTurn = (extra) => { const s = R.current; if (!extra) upd({ turn: (s.turn + 1) % order.length, sixes: 0 }); upd({ phase: 'roll', movable: [] }); };
@@ -84,7 +105,7 @@ function Match({ cfg, me, submit, onExit }) {
     endTurn(v === 6 || cap || ns === 56);
   };
   const roll = async () => {
-    const s0 = R.current; if (s0.phase !== 'roll' || s0.winner >= 0) return; upd({ phase: 'rolling', rolling: true, movable: [], msg: '' });
+    const s0 = R.current; if (online && s0.turn !== cfg.seat) return; if (s0.phase !== 'roll' || s0.winner >= 0) return; upd({ phase: 'rolling', rolling: true, movable: [], msg: '' });
     for (let k = 0; k < 8; k++) { upd({ die: 1 + Math.floor(Math.random() * 6) }); await sleep(75); if (!alive.current) return; }
     const v = 1 + Math.floor(Math.random() * 6), s = R.current, color = order[s.turn]; upd({ die: v, rolling: false, sixes: v === 6 ? s.sixes + 1 : 0 });
     if (v === 6 && R.current.sixes >= 3) { upd({ msg: 'Three sixes in a row — turn passes' }); await sleep(1000); return endTurn(false); }
@@ -94,17 +115,19 @@ function Match({ cfg, me, submit, onExit }) {
     if (bots[s.turn] || can.length === 1) { await sleep(bots[s.turn] ? 700 : 450); if (!alive.current) return; doMove(color, bots[s.turn] ? pick(color, can, v) : can[0], v); }
   };
   useEffect(() => { if (st.phase === 'roll' && st.winner < 0 && bots[st.turn]) { const t = setTimeout(roll, 850); return () => clearTimeout(t); } }, [st.phase, st.turn]);
-  const color = order[st.turn], k = COL[color], mine = !bots[st.turn];
+  const color = order[st.turn], k = COL[color], mine = online ? st.turn === cfg.seat : !bots[st.turn];
   return <div className="col" style={{ gap: 12 }}>
     <div className="lplayers">{order.map((c, i) => <div key={c} className={'lp' + (i === st.turn && st.winner < 0 ? ' on' : '')} style={{ '--pc': COL[c].c }}><i />{names[i]}<b>{st.tokens[c].filter(x => x === 56).length}/4</b></div>)}</div>
-    <Board order={order} tokens={st.tokens} movable={st.movable} onPick={(c, i) => st.phase === 'move' && doMove(c, i, st.die)} />
+    {gone && <div className="card pad" role="alert">{gone}</div>}
+    <Board order={order} tokens={st.tokens} movable={mine ? st.movable : []} onPick={(c, i) => st.phase === 'move' && mine && doMove(c, i, st.die)} />
     {st.winner < 0 ? <div className="lcontrols"><Die v={st.die} rolling={st.rolling} color={k.c} disabled={st.phase !== 'roll' || !mine} onClick={roll} />
-      <div className="grow"><b style={{ color: k.d }}>{mine ? (cfg.mode === 'bot' ? 'Your turn' : names[st.turn] + "'s turn") : names[st.turn] + ' is playing…'}</b><div className="sub" style={{ fontSize: 13.5, minHeight: 20 }}>{st.msg || (st.phase === 'roll' && mine ? 'Tap the dice to roll' : '')}</div></div></div>
+      <div className="grow"><b style={{ color: k.d }}>{mine ? (cfg.mode !== 'local' ? 'Your turn' : names[st.turn] + "'s turn") : names[st.turn] + (online ? '’s turn' : ' is playing…')}</b><div className="sub" style={{ fontSize: 13.5, minHeight: 20 }}>{(mine || !st.msg.startsWith('Tap') ? st.msg : '') || (st.phase === 'roll' && mine ? 'Tap the dice to roll' : '')}</div></div></div>
       : <div className="card pad col" style={{ alignItems: 'center', textAlign: 'center' }}><Trophy className="ico lg" style={{ color: 'var(--accent)' }} /><h3>{names[st.winner]} wins!</h3>{cfg.mode === 'bot' ? <Collect game="ludo" score={st.winner === 0 ? 1000 : 200} submit={submit} label={st.winner === 0 ? 'Collect your win coins' : 'Collect coins'} /> : <span className="sub">Great game!</span>}</div>}
     <div className="row" style={{ gap: 8 }}><button className="btn block" onClick={onExit}><RotateCcw className="ico sm" />New game</button></div></div>;
 }
-export default function Ludo({ submit, me }) {
-  const [cfg, setCfg] = useState(null); const [k, setK] = useState(0);
-  return cfg ? <Match key={k} cfg={cfg} me={me} submit={submit} onExit={() => { setCfg(null); setK(k + 1); }} /> : <Setup onStart={setCfg} />;
+export default function Ludo({ submit, me, join }) {
+  const [cfg, setCfg] = useState(null); const [k, setK] = useState(0), [used, setUsed] = useState('');
+  return cfg ? <Match key={k} cfg={cfg} me={me} submit={submit} onExit={() => { if (cfg.mode === 'online') ludoApi(`/rooms/${cfg.code}/leave`, me).catch(() => {}); setCfg(null); setK(k + 1); }} />
+    : <Setup key={join || 'x'} me={me} joinCode={join !== used ? join : ''} onStart={(c) => { setUsed(join); setCfg(c); }} />;
 }
 export const __test = { place, LOOP, COL, canMove, SAFE };

@@ -8,6 +8,9 @@ import { Toaster, ConfirmHost, confirmBox, toast, useTheme, Empty, Skeleton, Pas
 import { ScanPanel, ScanGate } from './scan';
 import { G2048, Sudoku, Snake, Ludo } from './games';
 import BookView from './book';
+import PlateView from './plate';
+import { toss } from './fx';
+import { Invites } from './online';
 import Flow, { FLOW } from './flow';
 import { receipt } from './receipt';
 import { Pic, VegDot, Stars, useFly, useLive, UpiQR, Welcome, Maintenance, NoteEditor, Loyalty, FeedbackBox, Reserve, Profile } from './parts';
@@ -36,9 +39,11 @@ export default function App() {
   const left = end ? Math.max(0, Math.round((end - now) / 1000)) : 0, active = left > 0;
   const screenRef = useRef(screen); screenRef.current = screen; const [tx, setTx] = useState(null), txBusy = useRef(false);
   /** Switching pages: a coloured liquid pours up over the screen, the page changes underneath, then it drains away. */
+  const [ludoJoin, setLudoJoin] = useState('');
+  const openInvite = (code) => { setLudoJoin(code); setGk(g => g + 1); setGame('ludo'); };
   const go = (s) => {
     setErr(''); if (s === screenRef.current) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; } if (txBusy.current) return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setScreen(s); window.scrollTo({ top: 0 }); return; }
+    if (s === 'item' || (screenRef.current === 'item' && s === 'menu') || matchMedia('(prefers-reduced-motion: reduce)').matches) { setScreen(s); window.scrollTo({ top: 0 }); return; }
     txBusy.current = true; setTx({ phase: 'cover', ...(FLOW[s] || FLOW.menu) });
     setTimeout(() => { setScreen(s); window.scrollTo({ top: 0 }); setTx(t => t && { ...t, phase: 'reveal' }); }, 390);
     setTimeout(() => { setTx(null); txBusy.current = false; }, 830); };
@@ -86,7 +91,8 @@ export default function App() {
     call('/api/coupons/validate', { method: 'POST', body: JSON.stringify({ code: coupon.code, subtotal: sub }), ...auth() }).then(r => { if (r.discount !== coupon.discount) setCoupon({ code: r.code, title: r.title, discount: r.discount }); }).catch(e => { toast.err(e.message); setCoupon(null); });
   }, [sub, coupon?.code]);
 
-  const add = (id, d, el) => { const m = menu.find(x => x.id === id); if (d > 0 && el) fly(el, m); else if (d > 0) fly(null, m); setCart(c => { const n = (c[id] || 0) + d, x = { ...c }; n > 0 ? x[id] = n : delete x[id]; return x; }); };
+  const row = (id) => document.querySelector(`.line[data-id="${id}"]`);
+  const add = (id, d, el) => { const r = d < 0 && screen === 'cart' && (cart[id] || 0) + d <= 0 && row(id); if (r) { if (!r.dataset.going) { r.dataset.going = 1; toss([r]).then(() => setCart(c => { const x = { ...c }; delete x[id]; return x; })); } return; } const m = menu.find(x => x.id === id); if (d > 0 && el) fly(el, m); else if (d > 0) fly(null, m); setCart(c => { const n = (c[id] || 0) + d, x = { ...c }; n > 0 ? x[id] = n : delete x[id]; return x; }); };
   const applyCoupon = async (code) => { setErr(''); try { const r = await call('/api/coupons/validate', { method: 'POST', body: JSON.stringify({ code, subtotal: sub }), ...auth() }); setCoupon({ code: r.code, title: r.title, discount: r.discount }); setCInput(''); toast('Coupon applied — you save ' + money(r.discount)); } catch (e) { toast.err(e.message); } };
   const sendReq = async (type, oid) => { try { await call('/api/requests', { method: 'POST', body: JSON.stringify({ tableNo: +table, type, orderId: oid ?? order?.id }) }); setReqs(await call('/api/requests/open?table=' + table)); toast('Request sent — someone is on the way'); } catch (e) { setErr(e.message); } };
   const claim = async (o) => { try { setUser(await call(`/api/orders/${o.id}/claim`, { method: 'POST', body: JSON.stringify({ ref: o.clientRef }), ...auth() })); refreshRef.current(); } catch {} };
@@ -129,21 +135,18 @@ export default function App() {
   let body;
   if (screen === 'expired') body = <Empty icon={Clock} title="Session ended" hint="Your 20-minute session has expired."><button className="btn primary lg" onClick={rescan}>Scan the QR code again</button></Empty>;
 
-  else if (screen === 'item' && item) body = <div className="page"><Back />
-    <div className="pic" style={{ width: '100%', height: 230, fontSize: 110, borderRadius: 20 }}>{item.imageUrl ? <img src={item.imageUrl} alt="" /> : emoji(item.name)}</div>
-    <div className="row between" style={{ marginTop: 16, alignItems: 'flex-start' }}><div><h2 style={{ fontSize: 24 }}>{item.name}</h2><div className="dmeta" style={{ marginTop: 4 }}><VegDot veg={item.veg} /><span>{item.category}</span>{item.prepMinutes > 0 && <span><Timer className="ico sm" />About {item.prepMinutes} min</span>}{rateBlock(item)}</div></div>
-      <div className="price" style={{ fontSize: 22, textAlign: 'right' }}>{item.offerPercent > 0 && <s>{money(item.price)}</s>}{money(eff(item))}{item.offerPercent > 0 && <div><span className="offtag">{item.offerPercent}% off</span></div>}</div></div>
-    {item.description && <p className="sub" style={{ marginTop: 10 }}>{item.description}</p>}
+  else if (screen === 'item' && item) body = <PlateView item={item} menu={menu} qty={qty} setQty={setQty} count={count} brand={cfg.name}
+    onSwitch={(m) => { setItem(m); setQty(cart[m.id] || 1); setItemNote(notes[m.id] || ''); }} onBack={() => go('menu')} onBag={() => go('cart')} onDone={() => go('menu')}
+    onCommit={(extras) => { setCart(c => { const x = { ...c, [item.id]: qty }; Object.entries(extras).forEach(([id, n]) => { x[id] = (x[id] || 0) + n; }); return x; }); setNotes(n => ({ ...n, [item.id]: itemNote })); }}>
+    <div className="dmeta"><VegDot veg={item.veg} /><span>{item.category}</span>{item.prepMinutes > 0 && <span><Timer className="ico sm" />About {item.prepMinutes} min</span>}{rateBlock(item)}{item.offerPercent > 0 && <><s>{money(item.price)}</s><span className="offtag">{item.offerPercent}% off</span></>}</div>
     <div className="card pad col" style={{ marginTop: 16 }}><div className="row between"><b className="row" style={{ gap: 8 }}><PenLine className="ico sm" />Cooking instructions</b><span className="muted" style={{ fontSize: 12.5 }}>Optional</span></div><NoteEditor value={itemNote} onChange={setItemNote} chips={NOTE_CHIPS} /></div>
-    <div className="row" style={{ marginTop: 16, gap: 12 }}><span className="qty lg"><button onClick={() => setQty(Math.max(1, qty - 1))}><Minus className="ico" /></button><b>{qty}</b><button onClick={() => setQty(qty + 1)}><Plus className="ico" /></button></span>
-      <button className="btn primary xl grow" disabled={!item.available} onClick={(e) => { if (!cart[item.id]) fly(e.currentTarget, item); setCart(c => ({ ...c, [item.id]: qty })); setNotes(n => ({ ...n, [item.id]: itemNote })); go('menu'); }}>{item.available ? `Add to cart · ${money(eff(item) * qty)}` : 'Unavailable'}</button></div>
     <h3 className="sec" style={{ marginTop: 26 }}>Reviews</h3>{!reviews.length && <p className="muted">No reviews yet — be the first after your order is served.</p>}
     {reviews.map((v, i) => <div key={i} className="card pad" style={{ marginBottom: 8 }}><div className="row wrap" style={{ gap: 8 }}><b>{v.name}</b>{v.rating > 0 && <Stars v={v.rating} />}{v.source === 'STAFF' && <span className="badge">Restaurant note</span>}</div>{v.message && <p className="sub" style={{ marginTop: 4 }}>{v.message}</p>}
-      {v.reply && <div className="reply"><b>Reply from {cfg.name || 'the restaurant'}</b>{v.reply}</div>}<small className="muted">{new Date(v.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></div>)}</div>;
+      {v.reply && <div className="reply"><b>Reply from {cfg.name || 'the restaurant'}</b>{v.reply}</div>}<small className="muted">{new Date(v.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></div>)}</PlateView>;
 
   else if (screen === 'cart') body = <div className="page"><h2 style={{ fontSize: 24, marginBottom: 14 }}>Your cart</h2>
     {!lines.length ? <Empty icon={ShoppingBag} title="Your cart is empty" hint="Add a few dishes from the menu to get started."><button className="btn primary" onClick={() => go('menu')}>Browse the menu</button></Empty> : <div className="col" style={{ gap: 12 }}>
-      {lines.map((m, i) => <div key={m.id} className="line rise" style={{ '--i': i }}><div className="row" style={{ alignItems: 'flex-start', gap: 12 }}><Pic m={m} s={60} r={12} /><div className="dinfo"><h4><VegDot veg={m.veg} />{m.name}</h4><span className="price" style={{ fontSize: 15 }}>{freeLine && freeLine.id === m.id ? <><s>{money(eff(m))}</s>{cart[m.id] > 1 ? money(eff(m) * (cart[m.id] - 1)) : 'FREE'}</> : money(eff(m) * cart[m.id])}</span></div><Stepper m={m} /></div>
+      {lines.map((m, i) => <div key={m.id} data-id={m.id} className="line rise" style={{ '--i': i }}><div className="row" style={{ alignItems: 'flex-start', gap: 12 }}><Pic m={m} s={60} r={12} /><div className="dinfo"><h4><VegDot veg={m.veg} />{m.name}</h4><span className="price" style={{ fontSize: 15 }}>{freeLine && freeLine.id === m.id ? <><s>{money(eff(m))}</s>{cart[m.id] > 1 ? money(eff(m) * (cart[m.id] - 1)) : 'FREE'}</> : money(eff(m) * cart[m.id])}</span></div><Stepper m={m} /></div>
         {notes[m.id] && !noteOpen[m.id] && <span className="notetag"><PenLine className="ico sm" />{notes[m.id]}</span>}
         <button className="notebtn" onClick={() => setNoteOpen(o => ({ ...o, [m.id]: !o[m.id] }))}><PenLine className="ico sm" />{noteOpen[m.id] ? 'Done' : notes[m.id] ? 'Edit instructions' : 'Add cooking instructions'}</button>
         {noteOpen[m.id] && <NoteEditor value={notes[m.id] || ''} onChange={(v) => setNotes(n => ({ ...n, [m.id]: v }))} chips={NOTE_CHIPS} />}</div>)}
@@ -155,7 +158,7 @@ export default function App() {
           : <><div className="coupon"><input className="input" placeholder="Have a code?" value={cInput} onChange={e => setCInput(e.target.value.toUpperCase())} maxLength={20} /><button className="btn primary" disabled={!cInput.trim() || !cfg.coupons} onClick={() => applyCoupon(cInput)}>Apply</button></div>
             {offers.length > 0 && <div className="offers">{offers.map(o => <button key={o.code} className="offer" onClick={() => applyCoupon(o.code)}><b>{o.code}</b>{o.title || (o.kind === 'FLAT' ? '₹' + o.amount + ' off' : o.amount + '% off')}{o.minOrder > 0 && <div className="muted">Min. {money(o.minOrder)}</div>}</button>)}</div>}</>}</div>
       <div className="card pad sum"><div className="r"><span>Subtotal</span><span>{money(sub)}</span></div>{freeDisc > 0 && <div className="r g"><span>Free starter</span><span>{money(freeDisc)} off</span></div>}<div className="r"><span>GST (5%)</span><span>{money(gst)}</span></div>{cdisc > 0 && <div className="r g"><span>Coupon {coupon.code}</span><span>− {money(cdisc)}</span></div>}<div className="r t"><span>Total</span><span>{money(total)}</span></div></div>
-      <button className="btn primary xl block" onClick={() => go('pay')}><ShieldCheck className="ico" />Proceed to payment</button><button className="btn ghost block" onClick={() => { setCart({}); setCoupon(null); setFreeId(null); }}><Trash2 className="ico" />Clear cart</button></div>}
+      <button className="btn primary xl block" onClick={() => go('pay')}><ShieldCheck className="ico" />Proceed to payment</button><button className="btn ghost block" onClick={(e) => { const btn = e.currentTarget; btn.disabled = true; toss(lines.map(m => row(m.id)).filter(Boolean)).then(() => { setCart({}); setCoupon(null); setFreeId(null); }); }}><Trash2 className="ico" />Clear cart</button></div>}
     {offerStarters.length > 0 && <><h3 className="sec" style={{ marginTop: 24 }}><Flame className="ico" style={{ color: 'var(--accent)' }} />Starters on offer</h3><div className="dishes" style={{ marginTop: 0 }}>{offerStarters.map(m => <div key={m.id} className="dish" style={{ cursor: 'default' }}><Pic m={m} s={64} /><div className="dinfo"><h4>{m.name} <span className="offtag">{m.offerPercent}% off</span></h4><span className="price"><s>{money(m.price)}</s>{money(eff(m))}</span></div><Stepper m={m} /></div>)}</div></>}</div>;
 
   else if (screen === 'pay') { const upiOk = !!cfg.upi, disc = cuse / 10, payable = total - disc, link = `upi://pay?pa=${encodeURIComponent(cfg.upi)}&pn=${encodeURIComponent(cfg.name || 'DineQbit')}&am=${payable}&cu=INR&tn=${encodeURIComponent('Table ' + table)}`, need = payable > 0 && pay === 'upi' && !/^\d{12}$/.test(utr);
@@ -169,9 +172,11 @@ export default function App() {
         : <div className="card pad center"><b>Fully covered by your rewards</b></div>}
       <Err /><button className="btn primary xl block" disabled={busy || !lines.length || need} onClick={place}>{busy ? 'Placing order…' : payable <= 0 ? 'Place order' : pay === 'upi' ? 'I have paid · Place order' : 'Confirm and place order'}</button><p className="muted" style={{ fontSize: 12.5 }}>If you or the restaurant cancel an order you paid online, please call the waiter for your refund.</p></div></div>; }
 
-  else if (screen === 'success' && order) body = <div className="success page"><div className="confetti">{Array.from({ length: 22 }, (_, i) => <i key={i} style={{ left: (i * 4.6) + '%', animationDelay: (i % 8) * .12 + 's', background: ['#1D5C45', '#B3761A', '#52B68E', '#E2A64E', '#2F6592'][i % 5] }} />)}</div>
-    <svg className="tick" viewBox="0 0 84 84"><circle cx="42" cy="42" r="40" /><circle className="ring" cx="42" cy="42" r="38" /><path d="M26 43l11 11 21-23" /></svg>
-    <div><h2 style={{ fontSize: 26 }}>Order confirmed</h2><p className="sub" style={{ marginTop: 4 }}>Order {dq(order)} · {money(order.total)} · {order.paid ? 'Paid via ' + (order.payMethod === 'COINS' ? 'rewards' : order.payMethod) : order.payMethod === 'UPI' ? 'UPI — the restaurant is verifying it' : 'Pay at the counter'}</p></div>
+  else if (screen === 'success' && order) body = <div className="kot">
+    <svg className="bell" viewBox="0 0 88 70" aria-hidden="true"><path className="wave" d="M10 20q-8 14 0 28M78 20q8 14 0 28" /><g className="body"><rect x="39" y="8" width="10" height="10" rx="5" /><path d="M20 54c0-48 48-48 48 0z" /><rect x="14" y="56" width="60" height="8" rx="4" /></g></svg>
+    <div><div className="slot" /><div className="paper"><div className="ticket"><h2>Order confirmed</h2>
+      <div className="r"><span>Order</span><b>{dq(order)}</b></div><div className="r"><span>Table</span><b>{table}</b></div><div className="r"><span>Total</span><b>{money(order.total)}</b></div><div className="r"><span>Payment</span><b>{order.paid ? 'Paid via ' + (order.payMethod === 'COINS' ? 'rewards' : order.payMethod) : order.payMethod === 'UPI' ? 'UPI — the restaurant is verifying it' : 'Pay at the counter'}</b></div>
+      <span className="kot-stamp">CONFIRMED</span></div></div></div>
     {prep?.avgMinutes && <div className="eta" style={{ justifyContent: 'center' }}><Timer className="ico" />Usually ready in about {prep.avgMinutes} minutes</div>}
     <div className="card pad" style={{ textAlign: 'left' }}><b className="row" style={{ gap: 8 }}><Gamepad2 className="ico sm" />20 minutes of game time unlocked</b><small className="muted">Enjoy the games until your session ends.</small></div>
     {!user && <div className="card pad">Log in to keep your order history{goal ? ' and loyalty stamps' : ''}.</div>}
@@ -207,9 +212,9 @@ export default function App() {
         <FeedbackBox o={o} reviewed={reviewed} onDone={() => { refreshRef.current(); call('/api/feedback/summary').then(setFb).catch(() => {}); }} /></div>)}</>}</div>;
 
   else if (screen === 'games') body = !active ? <Empty icon={Gamepad2} title="Games unlock with an order" hint="Place an order to play for 20 minutes and more."><button className="btn primary" onClick={() => go('menu')}>Browse the menu</button></Empty> : !user ? <Empty icon={User} title="Log in to play" hint="Log in to play games and more."><button className="btn primary" onClick={() => go('login')}>Log in or sign up</button></Empty> :
-    game ? <div className="page"><button className="back" onClick={() => setGame(null)}><ChevronLeft className="ico" />All games</button>{game === '2048' ? <G2048 key={gk} submit={submit} /> : game === 'sudoku' ? <Sudoku key={gk} submit={submit} /> : game === 'snake' ? <Snake key={gk} submit={submit} /> : <Ludo key={gk} submit={submit} me={user.name} />}</div>
-    : <div className="page"><div className="row between"><h2 style={{ fontSize: 24 }}>Game zone</h2></div><div className="seg" style={{ margin: '14px 0' }}>{['Games'].map(t => <button key={t} className={t === tab ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
-      {tab === 'Games' ? <div className="tiles">{[['ludo', '🎲', 'Ludo', 'Classic 4-colour board'], ['2048', '🔢', '2048', 'Slide and merge'], ['sudoku', '🧩', 'Sudoku', '3 difficulty levels'], ['snake', '🐍', 'Snake', 'Eat, grow, survive']].map(([k, e, n, d]) => <div key={k} className="tile" onClick={() => { setGk(g => g + 1); setGame(k); }}><div className="pic">{e}</div><b>{n}</b><small className="muted">{d}</small></div>)}</div>
+    game ? <div className="page"><button className="back" onClick={() => setGame(null)}><ChevronLeft className="ico" />All games</button>{game === '2048' ? <G2048 key={gk} submit={submit} /> : game === 'sudoku' ? <Sudoku key={gk} submit={submit} /> : game === 'snake' ? <Snake key={gk} submit={submit} /> : <Ludo key={gk} submit={submit} me={user.name} join={ludoJoin} />}{game !== 'ludo' && <Invites name={user.name} onAccept={openInvite} />}</div>
+    : <div className="page"><Invites name={user.name} onAccept={openInvite} /><div className="row between"><h2 style={{ fontSize: 24 }}>Game zone</h2></div><div className="seg" style={{ margin: '14px 0' }}>{['Games'].map(t => <button key={t} className={t === tab ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
+      {tab === 'Games' ? <div className="tiles">{[['ludo', '🎲', 'Ludo', 'Classic 4-colour board'], ['2048', '🔢', '2048', 'Slide and merge'], ['sudoku', '🧩', 'Sudoku', '3 difficulty levels'], ['snake', '🐍', 'Snake', 'Eat, grow, survive']].map(([k, e, n, d]) => <div key={k} className="tile" onClick={() => { setLudoJoin(''); setGk(g => g + 1); setGame(k); }}><div className="pic">{e}</div><b>{n}</b><small className="muted">{d}</small></div>)}</div>
         : <div className="card pad">{!board.length ? <span className="muted">No players yet.</span> : board.map((b, i) => <div key={i} className="row between" style={{ padding: '7px 0' }}><span>{i + 1}. {b.name}</span><b>{b.coins} coins</b></div>)}</div>}</div>;
 
   else body = <div className="page">
@@ -229,12 +234,12 @@ export default function App() {
 
   const nav = [['menu', UtensilsCrossed, 'Menu'], ['cart', ShoppingBag, 'Cart'], ['scan', ScanLine, 'Scan'], ['track', ReceiptText, 'Orders'], ['games', Gamepad2, 'Play']];
   return <>{ov}<div className="shell">
-    <div className="top"><span className="logo">DineQbit<small style={{ display: 'block', fontSize: 12, opacity: .75 }}>{cfg.name}</small></span><span className="row" style={{ gap: 6 }}>
+    {screen !== 'item' && <div className="top"><span className="logo">DineQbit<small style={{ display: 'block', fontSize: 12, opacity: .75 }}>{cfg.name}</small></span><span className="row" style={{ gap: 6 }}>
       <button className="pill icon" aria-label="Toggle dark mode" onClick={flipTheme}>{theme === 'dark' ? <Sun className="ico sm" /> : <Moon className="ico sm" />}</button>
       {user ? <button className="pill" onClick={() => go('account')} aria-label="My profile" title="My profile"><span className="av">{(user.name || '?')[0].toUpperCase()}</span></button> : <button className="pill" onClick={() => go('login')}><User className="ico sm" />Log in</button>}
-      <span className="pill">Table {table}</span>{end > 0 && <span className={'pill' + (active && left < 120 ? ' warn' : '')}><Timer className="ico sm" />{active ? fmtMMSS(left) : '00:00'}</span>}</span></div>
+      <span className="pill">Table {table}</span>{end > 0 && <span className={'pill' + (active && left < 120 ? ' warn' : '')}><Timer className="ico sm" />{active ? fmtMMSS(left) : '00:00'}</span>}</span></div>}
     <div key={screen}>{body}{screen === 'track' && user && orders.length > 0 && <History cfg={cfg} name={cfg.name} />}</div>
     {screen === 'menu' && count > 0 && <button className="minibar" key={count} onClick={() => go('cart')}><span className="mb-l"><span className="mb-c">{count}</span>{count === 1 ? 'item' : 'items'} in your cart</span><span className="row" style={{ gap: 6 }}>{money(sub + gst - cdisc)}<ArrowRight className="ico sm" /></span></button>}
-    {screen !== 'expired' && <div className="nav"><div>{nav.map(([k, I, t]) => <button key={k} ref={k === 'cart' ? cartRef : null} aria-label={t} className={(screen === k ? 'on' : '') + (k === 'scan' ? ' scanbtn' : '')} onClick={() => { setGame(null); setGmode(''); go(k); }}>
+    {screen !== 'expired' && screen !== 'item' && <div className="nav"><div>{nav.map(([k, I, t]) => <button key={k} ref={k === 'cart' ? cartRef : null} aria-label={t} className={(screen === k ? 'on' : '') + (k === 'scan' ? ' scanbtn' : '')} onClick={() => { setGame(null); setGmode(''); go(k); }}>
       {k === 'scan' ? <span><I className="ico lg" /></span> : <><I className="ico" />{t}</>}{k === 'cart' && count > 0 && <b key={bump + ':' + count} className="cbadge bump">{count}</b>}</button>)}</div></div>}</div>{forgot && <ForgotModal scope="customer" initialEmail={form.email} onClose={() => setForgot(false)} />}<Flow tx={tx} /><Toaster /><ConfirmHost /></>;
 }
