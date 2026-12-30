@@ -1,0 +1,22 @@
+.d3{position:relative;flex:none;width:76px;height:76px;display:grid;place-items:center;perspective:420px;background:none;border:0;padding:0}
+.d3:disabled{cursor:default}
+.d3-toss,.d3-tilt,.d3-cube{display:block;width:56px;height:56px;transform-style:preserve-3d}
+.d3-tilt{transform:rotateX(-18deg) rotateY(20deg)}
+.d3-cube{position:relative;transition:transform .75s cubic-bezier(.2,.8,.3,1.18)}
+.d3-face{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:8px;border-radius:11px;background:linear-gradient(145deg,#fff 30%,#e4e1da);border:2px solid var(--dc);box-shadow:inset 0 0 8px #0002;backface-visibility:hidden}
+.d3-face i{width:9px;height:9px;border-radius:50%;place-self:center}
+.d3-face i.on{background:radial-gradient(circle at 35% 30%,#666,#111 70%);box-shadow:inset 0 1px 2px #000}
+.f1 i.on{background:var(--dc)}
+.d3-face.f1{transform:translateZ(28px)}.d3-face.f6{transform:rotateY(180deg) translateZ(28px)}
+.d3-face.f3{transform:rotateY(90deg) translateZ(28px)}.d3-face.f4{transform:rotateY(-90deg) translateZ(28px)}
+.d3-face.f2{transform:rotateX(90deg) translateZ(28px)}.d3-face.f5{transform:rotateX(-90deg) translateZ(28px)}
+.d3-shadow{position:absolute;bottom:0;width:50px;height:10px;border-radius:50%;background:#0004;filter:blur(4px)}
+.d3.ready .d3-toss{animation:d3Float 1.4s ease-in-out infinite}
+.d3.go .d3-toss{animation:d3Toss .9s cubic-bezier(.3,.1,.4,1)}
+.d3.go .d3-cube{animation:d3Spin .45s linear infinite;transition:none}
+.d3.go .d3-shadow{animation:d3Shadow .9s ease-in-out}
+@keyframes d3Spin{from{transform:rotate3d(1,1,.4,0deg)}to{transform:rotate3d(1,1,.4,360deg)}}
+@keyframes d3Toss{40%{transform:translateY(-46px) scale(1.22)}72%{transform:translateY(0)}84%{transform:translateY(-9px)}}
+@keyframes d3Shadow{40%{transform:scale(.45);opacity:.4}}
+@keyframes d3Float{50%{transform:translateY(-5px)}}
+@media (prefers-reduced-motion:reduce){.d3 *{animation:none!important;transition:none!important}}

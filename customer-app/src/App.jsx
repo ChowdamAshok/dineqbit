@@ -56,6 +56,12 @@ export default function App() {
   useEffect(() => { if (loaded && minDone) { const t = setTimeout(() => setGone(true), 600); return () => clearTimeout(t); } }, [loaded, minDone]);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), end ? 1000 : 20000); return () => clearInterval(t); }, [end]);
   useEffect(() => { if (end && left === 0) setScreen('expired'); }, [end, left]);
+  const playing = screen === 'games' && !!game;
+  useEffect(() => { // the table session stands still while a game is open and visible
+    if (!playing || !end) return; let last = Date.now();
+    const t = setInterval(() => { const d = Date.now() - last; last += d; if (!document.hidden && d < 2500) setEnd(e => { if (!e || e <= Date.now()) return e; ss('dq_end', e + d); return e + d; }); setNow(Date.now()); }, 500);
+    return () => clearInterval(t);
+  }, [playing, !!end]);
   useEffect(() => { if (table && !RES) { call('/api/promos').then(setPromos).catch(() => {}); } }, [table]);
   useEffect(() => { if (table && cfg.coupons) call('/api/coupons/public').then(setOffers).catch(() => {}); }, [table, cfg.coupons]);
   useEffect(() => { if (!table || RES) return; const f = () => call('/api/prep-time').then(setPrep).catch(() => {}); f(); const t = setInterval(f, 60000); return () => clearInterval(t); }, [table]);
@@ -237,7 +243,7 @@ export default function App() {
     {screen !== 'item' && <div className="top"><span className="logo">DineQbit<small style={{ display: 'block', fontSize: 12, opacity: .75 }}>{cfg.name}</small></span><span className="row" style={{ gap: 6 }}>
       <button className="pill icon" aria-label="Toggle dark mode" onClick={flipTheme}>{theme === 'dark' ? <Sun className="ico sm" /> : <Moon className="ico sm" />}</button>
       {user ? <button className="pill" onClick={() => go('account')} aria-label="My profile" title="My profile"><span className="av">{(user.name || '?')[0].toUpperCase()}</span></button> : <button className="pill" onClick={() => go('login')}><User className="ico sm" />Log in</button>}
-      <span className="pill">Table {table}</span>{end > 0 && <span className={'pill' + (active && left < 120 ? ' warn' : '')}><Timer className="ico sm" />{active ? fmtMMSS(left) : '00:00'}</span>}</span></div>}
+      <span className="pill">Table {table}</span>{end > 0 && <span className={'pill' + (active && left < 120 ? ' warn' : '')}><Timer className="ico sm" />{active ? fmtMMSS(left) : '00:00'}{playing && ' ⏸'}</span>}</span></div>}
     <div key={screen}>{body}{screen === 'track' && user && orders.length > 0 && <History cfg={cfg} name={cfg.name} />}</div>
     {screen === 'menu' && count > 0 && <button className="minibar" key={count} onClick={() => go('cart')}><span className="mb-l"><span className="mb-c">{count}</span>{count === 1 ? 'item' : 'items'} in your cart</span><span className="row" style={{ gap: 6 }}>{money(sub + gst - cdisc)}<ArrowRight className="ico sm" /></span></button>}
     {screen !== 'expired' && screen !== 'item' && <div className="nav"><div>{nav.map(([k, I, t]) => <button key={k} ref={k === 'cart' ? cartRef : null} aria-label={t} className={(screen === k ? 'on' : '') + (k === 'scan' ? ' scanbtn' : '')} onClick={() => { setGame(null); setGmode(''); go(k); }}>

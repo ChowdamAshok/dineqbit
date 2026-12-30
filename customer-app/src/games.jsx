@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Undo2, RotateCcw, Lightbulb, Eraser, Pencil, Play, Pause, Trophy } from 'lucide-react';
 import { Collect } from './collect';
+import { celebrate } from './juice';
 export { Collect };
 export { default as Ludo } from './ludo';
 
@@ -27,6 +28,9 @@ export function G2048({ submit }) {
   const go = useCallback((d) => setG(p => { if (p.over) return p; const r = slide(p.tiles, d); if (!r.moved) return p; const tiles = addTile(r.tiles), score = p.score + r.gain, won = p.won || tiles.some(t => !t.dead && t.v >= 2048);
     const over = emptyCells(tiles).length === 0 && [0, 1, 2, 3].every(x => !slide(tiles, x).moved); return { tiles, score, won, over, prev: { tiles: p.tiles, score: p.score } }; }), []);
   useEffect(() => { const k = (e) => { const d = { ArrowLeft: 0, ArrowRight: 1, ArrowUp: 2, ArrowDown: 3 }[e.key]; if (d !== undefined) { e.preventDefault(); go(d); } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [go]);
+  const record = useRef(best);
+  useEffect(() => { if (g.won) celebrate('You made 2048!', 'Score ' + g.score, '🎉'); }, [g.won]);
+  useEffect(() => { if (g.over && g.score > record.current) { celebrate('New high score!', String(g.score)); record.current = g.score; } }, [g.over]);
   useEffect(() => { if (g.score > best) { setBest(g.score); localStorage.setItem('dq_best2048', g.score); } }, [g.score]);
   return <div className="col" style={{ gap: 12 }}>
     <div className="row between"><div className="gstat"><small>Score</small><b>{g.score}</b></div><div className="gstat"><small>Best</small><b>{best}</b></div><div className="row" style={{ gap: 6 }}><button className="btn sm icon" disabled={!g.prev} onClick={() => setG(p => p.prev ? { ...p, tiles: p.prev.tiles, score: p.prev.score, prev: null, over: false } : p)} aria-label="Undo"><Undo2 className="ico sm" /></button><button className="btn sm icon" onClick={() => setG(fresh())} aria-label="New game"><RotateCcw className="ico sm" /></button></div></div>
@@ -51,6 +55,11 @@ export function Sudoku({ submit }) {
   const start = (l = lvl) => { setP(null); setDone(false); setTimeout(() => { const { sol, puz } = makePuzzle(LEVELS[l][0]); setP({ sol, given: puz.map(v => v > 0), val: [...puz], notes: Array(81).fill(0) }); setSel(-1); setSecs(0); setHints(0); setMiss(0); }, 30); };
   useEffect(() => { start(); }, []);
   useEffect(() => { if (!p || done) return; const t = setInterval(() => setSecs(s => s + 1), 1000); return () => clearInterval(t); }, [p, done]);
+  useEffect(() => {
+    if (!done) return; const key = 'dq_sudoku_' + lvl, old = +localStorage.getItem(key) || 0, fast = !old || secs < old;
+    if (fast) localStorage.setItem(key, secs);
+    celebrate(fast ? 'New best time!' : 'Puzzle solved!', lvl + ' · ' + fmt(secs), '🧩');
+  }, [done]);
   const put = (v) => { if (!p || sel < 0 || p.given[sel] || done) return; const val = [...p.val], notes = [...p.notes];
     if (notesOn && v) { notes[sel] ^= 1 << v; val[sel] = 0; } else { val[sel] = v; notes[sel] = 0; if (v && v !== p.sol[sel]) setMiss(m => m + 1);
       if (v) for (let i = 0; i < 81; i++) if (i !== sel && ((i / 9 | 0) === (sel / 9 | 0) || i % 9 === sel % 9 || ((i / 27 | 0) === (sel / 27 | 0) && (i % 9 / 3 | 0) === (sel % 9 / 3 | 0)))) notes[i] &= ~(1 << v); }
@@ -91,6 +100,8 @@ export function Snake({ submit }) {
       draw(); raf = requestAnimationFrame(tick); };
     raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
   }, [ui.state]);
+  const record = useRef(ui.best);
+  useEffect(() => { if (ui.state === 'over' && ui.score > record.current) { celebrate('New high score!', String(ui.score), '🐍'); record.current = ui.score; } }, [ui.state]);
   const touch = useRef(); const sw = (e) => { const dx = e.changedTouches[0].clientX - touch.current[0], dy = e.changedTouches[0].clientY - touch.current[1]; if (Math.max(Math.abs(dx), Math.abs(dy)) > 20) turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? D.right : D.left) : (dy > 0 ? D.down : D.up)); };
   return <div className="col" style={{ gap: 12 }}><div className="row between"><div className="gstat"><small>Score</small><b>{ui.score}</b></div><div className="gstat"><small>Best</small><b>{ui.best}</b></div></div>
     <div className="snakebox" onTouchStart={e => touch.current = [e.touches[0].clientX, e.touches[0].clientY]} onTouchEnd={sw}><canvas ref={cv} width="540" height="540" />

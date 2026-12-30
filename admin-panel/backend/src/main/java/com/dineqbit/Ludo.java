@@ -20,14 +20,20 @@ public class Ludo {
     private final Map<String, Room> rooms = new HashMap<>();
     private final SecureRandom random = new SecureRandom();
 
+    private record Known(Customer customer, long at) {}
+    private final Map<String, Known> known = new HashMap<>(); // used only inside synchronized methods
     private final CustRepo customers;
     Ludo(CustRepo customers) { this.customers = customers; }
 
     /** Who is calling comes from the login token, never from the request body. */
     private Person person(String token, Map<String, Object> b) {
-        Customer c = token == null || token.isBlank() ? null : customers.findByToken(token);
+        // games poll often: remember a login for 30s instead of asking the database every time
+        Known k = token == null ? null : known.get(token);
+        Customer c = k != null && now() - k.at() < 30_000 ? k.customer() : null;
+        if (c == null && token != null && !token.isBlank()) { c = customers.findByToken(token); if (c != null) known.put(token, new Known(c, now())); }
         if (c == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please log in to play online");
-        Person p = people.computeIfAbsent(c.restaurantId + ":" + c.id, k -> { Person n = new Person(); n.id = code(8); return n; });
+        final Customer me = c; // lambdas need a final variable
+        Person p = people.computeIfAbsent(me.restaurantId + ":" + me.id, key -> { Person n = new Person(); n.id = code(8); return n; });
         p.rest = c.restaurantId; p.name = c.name; p.table = text(b, "table", 4); p.seen = now();
         return p;
     }
@@ -120,6 +126,7 @@ public class Ludo {
     }
 
     private void clean() {
+        known.values().removeIf(k -> now() - k.at() > 30_000);
         people.values().removeIf(p -> now() - p.seen > 3_600_000);
         rooms.values().removeIf(r -> now() - r.used > 1_800_000);
     }

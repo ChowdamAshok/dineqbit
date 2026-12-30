@@ -1,0 +1,21 @@
+.jc{position:fixed;inset:0;z-index:600;display:grid;place-items:center;background:#0b140fcc;overflow:hidden;animation:jcFade .25s both}
+.jc::before{content:'';position:absolute;width:160vmax;height:160vmax;background:repeating-conic-gradient(#ffd76622 0 9deg,transparent 9deg 18deg);animation:jcSpin 14s linear infinite}
+.jc-card{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px 34px;margin:20px;border-radius:26px;background:#fffdf5;color:#1c150f;text-align:center;box-shadow:0 0 60px #ffd76688;animation:jcPop .6s cubic-bezier(.2,.9,.3,1.5) both}
+.jc-card span{font-size:74px;line-height:1.1;animation:jcBounce 1s .5s ease-in-out infinite}.jc-card b{font-size:26px}.jc-card em{font-size:11.5px;opacity:.5;font-style:normal;margin-top:8px}
+.jc i{position:absolute;left:50%;top:50%;width:9px;height:14px;border-radius:3px;z-index:3;opacity:0;pointer-events:none;animation:jcBurst 1.5s var(--d) cubic-bezier(.15,.8,.4,1) both}
+@keyframes jcFade{from{opacity:0}}@keyframes jcSpin{to{transform:rotate(360deg)}}
+@keyframes jcPop{from{transform:scale(.2) rotate(-12deg);opacity:0}}@keyframes jcBounce{50%{transform:translateY(-10px) rotate(8deg)}}
+@keyframes jcBurst{0%{opacity:1;transform:none}100%{opacity:0;transform:translate(var(--x),calc(var(--y) + 120px)) rotate(var(--r))}}
+.lboard .hop{animation:hop .15s ease-out}
+.lboard .pin.can>g{animation:wiggle .7s ease-in-out infinite}
+.lboard .boom circle{fill:none;stroke-width:1.6;animation:boom .8s ease-out both}
+.lboard .boom text{font-size:13px;animation:boomUp .9s ease-out both}
+.die.roll3d{animation:tumble .45s linear infinite}
+.lshout{position:relative;height:0;z-index:5;text-align:center}.lshout b{display:inline-block;transform:translateY(90px);padding:10px 22px;border-radius:99px;background:#14201a;color:#fff;font:800 24px var(--display);box-shadow:0 10px 30px #0006;animation:shout 1.2s cubic-bezier(.2,.9,.3,1.3) both;pointer-events:none}
+.lboard.shake{animation:quake .45s}
+@keyframes hop{50%{transform:translateY(-6px) scale(1.25)}}@keyframes wiggle{50%{transform:translateY(-2.2px)}}
+@keyframes boom{from{r:2;opacity:1}to{r:18;opacity:0}}@keyframes boomUp{to{transform:translateY(-14px);opacity:0}}
+@keyframes tumble{to{transform:rotateX(360deg) rotateZ(360deg)}}
+@keyframes shout{0%{opacity:0;scale:.3}20%,75%{opacity:1;scale:1}100%{opacity:0;scale:1.2}}
+@keyframes quake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){.jc *,.jc::before,.lboard *,.die.roll3d,.lshout b{animation:none!important}}
