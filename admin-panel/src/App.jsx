@@ -65,7 +65,7 @@ export default function App() {
   useEffect(() => { if (!ok) return; let es, timer, t0, live = false, stop = false; const code = user?.restaurantCode;
     const kick = () => { clearTimeout(t0); t0 = setTimeout(() => { if (!document.hidden) load(); }, 120); };
     const loop = () => { if (stop) return; if (!document.hidden) load(); timer = setTimeout(loop, live ? 15000 : 3000); };
-    if (code) { try { es = new EventSource(API + '/api/stream?r=' + encodeURIComponent(code)); es.addEventListener('hello', () => { live = true; }); es.addEventListener('changed', kick); es.onerror = () => { live = false; }; } catch {} }
+    if (code) { try { es = new EventSource(API + '/api/stream?r=' + encodeURIComponent(code)); es.addEventListener('hello', () => { live = true; }); es.addEventListener('changed', (e) => { window.dispatchEvent(new Event('dq-live')); if (e.data !== 'floor') kick(); }); es.onerror = () => { live = false; }; } catch {} }
     const vis = () => { if (!document.hidden) load(); }; document.addEventListener('visibilitychange', vis); timer = setTimeout(loop, 3000);
     return () => { stop = true; clearTimeout(timer); clearTimeout(t0); es && es.close(); document.removeEventListener('visibilitychange', vis); }; }, [ok, load]);
   useEffect(() => { if (key) load(true); }, [key]);

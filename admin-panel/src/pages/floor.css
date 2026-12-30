@@ -1,0 +1,37 @@
+.fl-live{display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:99px;background:var(--ok-soft);color:var(--ok);font-weight:700;font-size:12.5px}
+.fl-live i{width:8px;height:8px;border-radius:50%;background:currentColor;animation:flPulse 1.6s infinite}
+.fl-live.off{background:var(--warn-soft);color:var(--warn)}
+.fl-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:14px}
+.fl-stats>div{padding:14px 18px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh1);display:flex;flex-direction:column}
+.fl-stats small{color:var(--ink-3);font-weight:600}.fl-stats b{font-size:26px;font-variant-numeric:tabular-nums}
+.fl-stats .hot{background:var(--err-soft);border-color:var(--err);color:var(--err)}
+.fl-filters{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+.fl-filters button{flex:none;display:flex;align-items:center;gap:7px;padding:7px 13px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);font-weight:600;font-size:13px}
+.fl-filters button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.fl-filters i{width:8px;height:8px;border-radius:50%;background:var(--tone)}.fl-filters span{opacity:.6}
+.fl-free{--tone:var(--ok);--soft:var(--ok-soft)}.fl-seated{--tone:var(--info);--soft:var(--info-soft)}.fl-food{--tone:var(--warn);--soft:var(--warn-soft)}.fl-bill{--tone:#7a52b3;--soft:rgba(122,82,179,.14)}.fl-call{--tone:var(--err);--soft:var(--err-soft)}
+.fl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:14px}
+.fl-card{display:flex;flex-direction:column;gap:8px;padding:12px;text-align:left;color:var(--ink);border-radius:var(--r-lg);background:linear-gradient(165deg,var(--soft),var(--surface) 55%);border:1px solid var(--line);box-shadow:var(--sh1);transition:transform .2s var(--ease),box-shadow .2s;animation:flIn .35s var(--ease) both}
+.fl-card:hover{transform:translateY(-3px);box-shadow:var(--sh3)}
+.fl-card.fl-call{border-color:var(--err);animation:flIn .35s both,flRing 1.6s .4s infinite}
+.fl-top,.fl-bottom,.fl-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.fl-top em{display:inline-flex;align-items:center;gap:5px;font-style:normal;font-weight:700;font-size:11.5px;color:var(--tone);animation:flIn .3s both}
+.fl-top time,.fl-bottom span{font-size:12px;color:var(--ink-3)}.fl-bottom span{display:flex;gap:5px;align-items:center}
+.fl-table{position:relative;width:96px;height:96px;margin:2px auto;display:grid;place-items:center}
+.fl-table>div{width:66px;height:66px;border-radius:50%;background:var(--surface);border:3px solid var(--tone);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;box-shadow:var(--sh2)}
+.fl-table small{font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-3)}.fl-table b{font-size:24px}
+.fl-table s{position:absolute;width:26px;height:9px;border-radius:6px;background:var(--line-2);transition:background .3s}
+.fl-table s.on{background:var(--tone)}
+.fl-table s:nth-child(1){top:2px;left:35px}.fl-table s:nth-child(2){bottom:2px;left:35px}.fl-table s:nth-child(3){left:-7px;top:43px;transform:rotate(90deg)}.fl-table s:nth-child(4){right:-7px;top:43px;transform:rotate(90deg)}
+.fl-detail{display:flex;flex-direction:column;gap:10px}.fl-detail h4{margin:8px 0 0}
+.fl-item{display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid var(--line);border-radius:var(--r)}
+.fl-item>b,.fl-item>div{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}.fl-item small{color:var(--ink-3)}
+.fl-alert{background:var(--err-soft);border-color:var(--err);color:var(--err)}
+.fl-order{padding:12px 13px;border:1px solid var(--line);border-radius:var(--r);display:flex;flex-direction:column;gap:6px;align-items:flex-start}.fl-order .fl-row{align-self:stretch}
+.fl-tag{margin-right:auto;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--sunken)}
+.fl-line{font-size:13.5px;color:var(--ink-2)}.fl-paid{color:var(--ok);font-weight:700}
+.fl-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--line-2)}.fl-dot.on{background:var(--ok)}
+@keyframes flPulse{50%{opacity:.25}}
+@keyframes flIn{from{opacity:0;transform:translateY(10px)}}
+@keyframes flRing{0%{box-shadow:0 0 0 0 var(--err)}80%,100%{box-shadow:0 0 0 10px transparent}}
+@media (prefers-reduced-motion:reduce){.fl-card,.fl-live i,.fl-top em{animation:none}}

@@ -17,12 +17,16 @@ public class Floor {
     var r = api.rest(); String device = b.getOrDefault("device", "");
     if (table < 1 || table > r.tableCount || device.isBlank() || device.length() > 64) return Map.of();
     Seat s = seat(r.id, table);
+    boolean joined; Map<String, String> reply;
     synchronized (s) {
       if (s.cleared.contains(device) || (!s.guests.containsKey(device) && s.guests.size() >= 20)) return Map.of();
       if (!s.guests.containsKey(device) && Boolean.FALSE.equals(s.manual)) s.manual = null;
+      joined = !s.guests.containsKey(device);
       Guest g = s.guests.computeIfAbsent(device, k -> new Guest()); g.token = token; g.seen = System.currentTimeMillis();
-      String m = g.message; g.message = null; return m == null ? Map.of() : Map.of("message", m);
+      String m = g.message; g.message = null; reply = m == null ? Map.of() : Map.of("message", m);
     }
+    if (joined) api.ping(r.id, "floor"); // tell open admin screens at once
+    return reply;
   }
 
   @GetMapping("/api/floor") List<Map<String, Object>> floor(@RequestHeader(value = "Authorization", required = false) String k) {
@@ -36,7 +40,7 @@ public class Floor {
         for (Guest g : s.guests.values()) {
           Map<String, Object> p = new HashMap<>(); var c = g.token == null || g.token.isBlank() ? null : custs.findByToken(g.token);
           if (c != null && c.restaurantId.equals(r.id)) { p.put("name", c.name); p.put("email", c.email); p.put("phone", c.phone); }
-          p.put("pid", g.pid); people.add(p);
+          p.put("pid", g.pid); p.put("ago", (System.currentTimeMillis() - g.seen) / 1000); people.add(p);
         }
         occupied = s.manual != null ? s.manual : !people.isEmpty() || ordering.contains(t);
       }
@@ -54,5 +58,6 @@ public class Floor {
   @PutMapping("/api/floor/{table}") void set(@PathVariable int table, @RequestParam boolean occupied, @RequestHeader(value = "Authorization", required = false) String k) {
     var u = api.auth(k, false); Seat s = seat(u.restaurantId, table);
     synchronized (s) { s.manual = occupied; if (!occupied) { s.cleared.addAll(s.guests.keySet()); s.guests.clear(); } else s.cleared.clear(); }
+    api.ping(u.restaurantId, "floor");
   }
 }
