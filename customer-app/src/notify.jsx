@@ -11,6 +11,7 @@ const current = async () => (await navigator.serviceWorker.getRegistration())?.p
 let pending;
 export function startNotifications() {
   pending = pending || (async () => {
+    localStorage.removeItem('dq_notify_off');
     if (await Notification.requestPermission() !== 'granted') throw new Error('Notifications are blocked. Allow them in your browser settings.');
     await navigator.serviceWorker.register('/sw.js');
     const reg = await navigator.serviceWorker.ready;
@@ -24,6 +25,7 @@ export function startNotifications() {
 }
 
 export async function stopNotifications() {
+  localStorage.setItem('dq_notify_off', '1');
   const sub = supported() && await current(); if (!sub) return;
   await call('/api/push/unsubscribe', { method: 'POST', body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {});
   await sub.unsubscribe();
@@ -33,7 +35,7 @@ export async function stopNotifications() {
 export default function Notify() {
   const [on, setOn] = useState(false), [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
   // re-send an existing subscription so it is linked to whoever is logged in now
-  useEffect(() => { if (supported()) current().then((s) => { if (s && Notification.permission === 'granted') { setOn(true); send(s).catch(() => {}); } }); }, []);
+  useEffect(() => { if (supported()) current().then((s) => { if (s && Notification.permission === 'granted') send(s).then(() => setOn(true)).catch((e) => setMsg('Could not register this phone: ' + e.message)); }).catch(() => {}); }, []);
   if (!supported() && !iphone()) return null;
   const start = async () => {
     setBusy(true); setMsg('');
@@ -53,6 +55,10 @@ export default function Notify() {
 export function NotifyPrompt() {
   const [show, setShow] = useState(false), [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
   useEffect(() => {
+    if (supported() && Notification.permission === 'granted') {
+      if (!localStorage.getItem('dq_notify_off')) startNotifications().catch((e) => console.warn('Notifications:', e.message));
+      return;
+    }
     const later = +localStorage.getItem('dq_notify_later') || 0;
     if (Date.now() - later < 3 * 86400000 || !(supported() ? Notification.permission !== 'denied' : iphone())) return;
     let t, on = true;

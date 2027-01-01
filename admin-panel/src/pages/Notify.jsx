@@ -10,7 +10,7 @@ export default function NotifyPage({ c }) {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const submit = async () => {
     setBusy(true);
-    try { const r = await A('/api/push/send', { method: 'POST', body: JSON.stringify(f) }); tt(`Sent to ${r.sent} device(s)` + (r.failed ? `, ${r.failed} failed` : '')); load(); }
+    try { const r = await A('/api/push/send', { method: 'POST', body: JSON.stringify(f) }); tt(`Sent to ${r.sent} device(s)` + (r.failed ? `, ${r.failed} failed: ${r.error}` : '')); load(); }
     catch (e) { tt.err(e.message); }
     setBusy(false);
   };

@@ -88,22 +88,35 @@ public class Push {
       throw api.bad("Daily limit reached. Too many messages make guests turn them off.");
     String[] keys = keys();
     List<CompletableFuture<Boolean>> jobs = new ArrayList<>();
+    Queue<String> errors = new java.util.concurrent.ConcurrentLinkedQueue<>();
     for (PushSub s : targets) {
       String name = s.customerId == null ? "there"
           : custs.findById(s.customerId).map(c -> c.name).orElse("there");
       String json = "{\"title\":" + quote(title.replace("{name}", name)) + ",\"body\":" + quote(body.replace("{name}", name)) + "}";
       HttpRequest req = HttpRequest.newBuilder(URI.create(s.endpoint)).timeout(Duration.ofSeconds(15))
           .header("Authorization", WebPush.vapid(s.endpoint, keys[0], keys[1], "mailto:dineqbit@gmail.com"))
-          .header("Content-Encoding", "aes128gcm").header("TTL", "14400")
+          .header("Content-Encoding", "aes128gcm").header("TTL", "14400").header("Urgency", "high")
           .POST(HttpRequest.BodyPublishers.ofByteArray(WebPush.encrypt(json.getBytes(StandardCharsets.UTF_8), s.p256dh, s.auth)))
           .build();
-      jobs.add(http.sendAsync(req, HttpResponse.BodyHandlers.discarding()).thenApply(res -> {
-        if (res.statusCode() == 404 || res.statusCode() == 410) subs.delete(s); // the phone unsubscribed
-        return res.statusCode() < 300;
-      }).exceptionally(e -> false));
+      jobs.add(http.sendAsync(req, HttpResponse.BodyHandlers.ofString()).thenApply(res -> {
+        int code = res.statusCode();
+        if (code >= 300) {
+          errors.add(code + " " + res.body());
+          System.err.println("Push failed: " + code + " " + res.body());
+        }
+        // gone, or made with another key: drop it so the phone registers again
+        if (code == 401 || code == 403 || code == 404 || code == 410) subs.delete(s);
+        return code < 300;
+      }).exceptionally(e -> {
+        errors.add(String.valueOf(e.getMessage()));
+        System.err.println("Push failed: " + e);
+        return false;
+      }));
     }
     long ok = jobs.stream().filter(CompletableFuture::join).count();
-    return Map.of("sent", ok, "failed", jobs.size() - ok);
+    if (ok == 0) sent.merge(rid + ":" + LocalDate.now(), -1, Integer::sum); // nothing delivered: do not use up the daily limit
+    String error = errors.isEmpty() ? "" : errors.peek();
+    return Map.of("sent", ok, "failed", jobs.size() - ok, "error", error.length() > 150 ? error.substring(0, 150) : error);
   }
 
   // Only the browser makers' push services: the server never calls any other address a client supplies.
