@@ -51,8 +51,18 @@ function Database({ A }) {
     <div className="card pad"><div className="card-h"><h3>Slowest endpoints</h3><span className="muted" style={{ fontSize: 13 }}>average time since the server started</span></div>{q.slowest.length ? <DataTable rows={q.slowest} rowKey={r => r.endpoint} cols={[{ h: 'Endpoint', r: r => <code>{r.endpoint}</code> }, { h: 'Calls', num: true, r: r => num(r.calls) }, { h: 'Avg', num: true, r: r => r.avgMs + ' ms' }, { h: 'Max', num: true, r: r => r.maxMs + ' ms' }, { h: 'Errors', num: true, r: r => r.errors }]} /> : <p className="muted">No traffic recorded yet.</p>}</div>
     <p className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>Queries slower than 400 ms are written to the server log, and any query running over 20 s is cancelled. Indexes on the busy tables are created automatically on start-up.</p></>;
 }
+function Support({ A }) {
+  const [f, setF] = useState(null), [busy, setBusy] = useState(false);
+  useEffect(() => { A('/api/support').then(setF).catch(e => toast.err(e.message)); }, []);
+  if (!f) return <Skeleton h={200} />;
+  const save = async () => { setBusy(true); try { setF(await A('/api/platform/support', { method: 'PUT', body: JSON.stringify(f) })); toast('Contact saved'); } catch (e) { toast.err(e.message); } setBusy(false); };
+  return <div className="card pad" style={{ maxWidth: 480, display: 'grid', gap: 14 }}><p className="sub">Guests see this contact in the customer app.</p>
+    <Field label="Customer care phone"><input className="input" type="tel" maxLength={20} placeholder="+91 XXXXX XXXXX" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} /></Field>
+    <Field label="Customer care email"><input className="input" type="email" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} /></Field>
+    <button className="btn primary" disabled={busy} onClick={save}>Save</button></div>;
+}
 export default function PlatformPage({ c }) {
   const { A, reload } = c; const [t, setT] = useState('maint');
-  return <><PageHead title="Health & security" sub="Maintenance, security, logs, backups and database performance"><Tabs tabs={[['maint', 'Maintenance'], ['sec', 'Security'], ['logs', 'Logs'], ['bk', 'Backups'], ['db', 'Database']]} value={t} onChange={setT} /></PageHead>
-    {t === 'maint' && <Maintenance A={A} reload={reload} />}{t === 'sec' && <Security A={A} />}{t === 'logs' && <Logs A={A} />}{t === 'bk' && <Backups A={A} />}{t === 'db' && <Database A={A} />}</>;
+  return <><PageHead title="Health & security" sub="Maintenance, security, logs, backups and database performance"><Tabs tabs={[['maint', 'Maintenance'], ['sec', 'Security'], ['logs', 'Logs'], ['bk', 'Backups'], ['db', 'Database'], ['support', 'Customer care']]} value={t} onChange={setT} /></PageHead>
+    {t === 'maint' && <Maintenance A={A} reload={reload} />}{t === 'sec' && <Security A={A} />}{t === 'logs' && <Logs A={A} />}{t === 'bk' && <Backups A={A} />}{t === 'db' && <Database A={A} />}{t === 'support' && <Support A={A} />}</>;
 }

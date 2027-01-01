@@ -48,7 +48,7 @@ public class App {
     @Column(unique = true) public String clientRef;
     @org.hibernate.annotations.BatchSize(size = 100) @ElementCollection(fetch = FetchType.EAGER) public List<Line> items = new ArrayList<>(); }
   @Entity @Table(name = "customers") public static class Customer { @Id @GeneratedValue public Long id; public Long restaurantId; public String email;
-    public String name, pwHash, token; public int coins; public Long lastGameMs = 0L; public String phone; public Integer stamps, freeStarters; public String lastStampDay; public Instant createdAt = Instant.now(); }
+    public String name, pwHash, token; public int coins; public Long lastGameMs = 0L; public String phone; public Integer stamps, freeStarters; public String lastStampDay; public Instant createdAt = Instant.now(), consentAt, deletedAt; }
   @Entity @Table(name = "staff_users") public static class StaffUser { @Id @GeneratedValue public Long id; @Column(unique = true) public String email;
     public String name, role, pwHash; public Long restaurantId; public Instant createdAt = Instant.now(), pwChangedAt; }
   @Entity(name = "Feedback") @Table(name = "feedback") public static class Feedback { @Id @GeneratedValue public Long id; public Long restaurantId, orderId, menuItemId, customerId;
@@ -280,8 +280,16 @@ public class App {
       Restaurant r = rest(); String em = b.getOrDefault("email", "").trim().toLowerCase(), pw = b.getOrDefault("password", "");
       if (!em.contains("@") || pw.length() < 8) throw bad("Enter a valid email and a password of 8+ characters");
       if (custs.findByRestaurantIdAndEmail(r.id, em) != null) throw bad("Email already registered - please log in");
-      Customer c = new Customer(); c.restaurantId = r.id; c.email = em; c.name = b.getOrDefault("name", "").isBlank() ? em.split("@")[0] : b.get("name").trim();
+      if (!"true".equals(b.get("consent"))) throw bad("Please accept the Terms and Privacy notice");
+      Customer c = new Customer(); c.consentAt = Instant.now(); c.restaurantId = r.id; c.email = em; c.name = b.getOrDefault("name", "").isBlank() ? em.split("@")[0] : b.get("name").trim();
       c.pwHash = enc.encode(pw); c.token = UUID.randomUUID().toString(); return view(custs.save(c)); }
+    // erases personal details; order records stay for the restaurant's accounts, without the name
+    @PostMapping("/customers/me/delete") Map<String,Object> deleteMe(@RequestHeader(value="X-Customer-Token",required=false) String t, @RequestBody Map<String,String> b) {
+      Customer c = who(t); if (!enc.matches(b.getOrDefault("password", ""), c.pwHash)) throw bad("That password is not correct");
+      List<Long> ids = orders.findByCustomerId(c.id).stream().map(o -> o.id).toList();
+      if (!ids.isEmpty()) { var mine = fbs.findByOrderIdIn(ids); mine.forEach(f -> f.customerName = "Guest"); fbs.saveAll(mine); }
+      c.name = "Deleted user"; c.email = "deleted-" + c.id + "@deleted.invalid"; c.phone = null; c.token = null; c.coins = 0;
+      c.pwHash = enc.encode(UUID.randomUUID().toString()); c.deletedAt = Instant.now(); custs.save(c); return Map.of("ok", true); }
     @PutMapping("/customers/me") Map<String,Object> updateMe(@RequestHeader(value="X-Customer-Token",required=false) String t, @RequestBody Map<String,String> b) {
       Customer c = who(t); String nm = clean(b.get("name"), 60); if (nm == null) throw bad("Please enter your name"); c.name = nm;
       if (b.containsKey("phone")) { String ph = b.get("phone") == null ? "" : b.get("phone").replaceAll("[^0-9+]", ""); if (!ph.isEmpty() && (ph.length() < 7 || ph.length() > 15)) throw bad("Enter a valid phone number"); c.phone = ph.isEmpty() ? null : ph; }
@@ -427,7 +435,7 @@ public class App {
       Promo p = promoRepo.findById(id).orElseThrow(() -> bad("Not found")); p.active = value; return promoRepo.save(p); }
     @DeleteMapping("/platform/promos/{id}") void pPromoDelete(@RequestHeader(value="Authorization",required=false) String k, @PathVariable Long id) { sup(k); promoRepo.deleteById(id); }
     @GetMapping("/platform/restaurants") List<Map<String,Object>> pList(@RequestHeader(value="Authorization",required=false) String k) { sup(k);
-      return rests.findAll().stream().map(r -> { Map<String,Object> m = new LinkedHashMap<>(); m.put("id", r.id); m.put("name", r.name); m.put("code", r.code); m.put("tables", r.tableCount); m.put("active", r.active); m.put("orders", orders.countByRestaurantId(r.id)); PlanService.Eff ef = plans.eff(r.id); m.put("dbSchema", TenantViews.schemaOf(r.code)); m.put("plan", ef.storedPlan()); m.put("planStatus", ef.status()); m.put("expiresAt", ef.expiresAt()); m.put("cycle", ef.cycle());
+      return rests.findAll().stream().map(r -> { Map<String,Object> m = new LinkedHashMap<>(); m.put("id", r.id); m.put("name", r.name); m.put("code", r.code); m.put("tables", r.tableCount); m.put("phone", r.phone); m.put("active", r.active); m.put("orders", orders.countByRestaurantId(r.id)); PlanService.Eff ef = plans.eff(r.id); m.put("dbSchema", TenantViews.schemaOf(r.code)); m.put("plan", ef.storedPlan()); m.put("planStatus", ef.status()); m.put("expiresAt", ef.expiresAt()); m.put("cycle", ef.cycle());
         m.put("adminEmail", staff.findByRestaurantId(r.id).stream().filter(s -> "ADMIN".equals(s.role)).map(s -> s.email).findFirst().orElse("")); return m; }).toList(); }
     @PostMapping("/platform/restaurants") Map<String,Object> pCreate(@RequestHeader(value="Authorization",required=false) String k, @RequestBody Map<String,String> b) { StaffUser su = sup(k);
       String nm = b.getOrDefault("name", "").trim(), an = b.getOrDefault("adminName", "").trim(), ae = b.getOrDefault("adminEmail", "").trim().toLowerCase(), ap = b.getOrDefault("adminPassword", "");

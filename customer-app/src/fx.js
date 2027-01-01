@@ -32,3 +32,46 @@ export function toss(rows) {
   }));
   return Promise.all(jobs).then(() => { setTimeout(() => { bin.classList.add('out'); setTimeout(() => bin.remove(), 300); }, 250); });
 }
+
+/* The printed ticket tears off at the top, then travels onto the next page. */
+let tearing = false;
+export function tearOff(next) {
+  const ticket = document.querySelector('.kot .ticket');
+  if (tearing) return;
+  if (!ticket || matchMedia('(prefers-reduced-motion: reduce)').matches) { next(); return; }
+  tearing = true;
+  window.scrollTo({ top: 0 });
+  const r = ticket.getBoundingClientRect(), fly = ticket.cloneNode(true);
+  fly.classList.add('torn');
+  Object.assign(fly.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  fly.querySelectorAll('*').forEach(n => { n.style.animation = 'none'; });
+  document.body.appendChild(fly);
+  ticket.classList.add('stub'); // a ragged strip stays in the printer
+  rip(); navigator.vibrate?.([25, 30, 45]);
+  // rips from left to right, hanging from the right corner, then comes free
+  fly.animate([
+    { transform: 'none', transformOrigin: '100% 0' },
+    { transform: 'rotate(-7deg) translateY(4px)', transformOrigin: '100% 0', offset: .45 },
+    { transform: 'rotate(-5deg) translateY(6px)', transformOrigin: '100% 0', offset: .6 },
+    { transform: 'translateY(34px) rotate(2deg)', transformOrigin: '100% 0' },
+  ], { duration: 620, easing: 'ease-in', fill: 'forwards' }).onfinish = () => {
+    next(); // the page changes underneath while the paper is in the air
+    const lift = innerHeight * .12 - r.top;
+    fly.animate([
+      { transform: 'translateY(34px) rotate(2deg)', opacity: 1 },
+      { transform: `translateY(${lift}px) rotate(-4deg) scale(.92)`, opacity: 1, offset: .35 },
+      { transform: `translateY(${lift + 20}px) rotate(3deg) scale(.88)`, opacity: 1, offset: .65 },
+      { transform: `translateY(${innerHeight - r.top}px) rotate(-6deg) scale(.5)`, opacity: 0 },
+    ], { duration: 1000, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'forwards' }).onfinish = () => { fly.remove(); tearing = false; };
+  };
+}
+function rip() { // short crackle of tearing paper
+  if (localStorage.getItem('dq_mute') === '1') return;
+  try {
+    const ac = new AudioContext(), buf = ac.createBuffer(1, ac.sampleRate * .35, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < .3 ? 1 : .15) * (1 - i / d.length);
+    const src = ac.createBufferSource(), hp = ac.createBiquadFilter(), g = ac.createGain();
+    hp.type = 'highpass'; hp.frequency.value = 1500; g.gain.value = .18;
+    src.buffer = buf; src.connect(hp).connect(g).connect(ac.destination); src.onended = () => ac.close(); src.start();
+  } catch {}
+}

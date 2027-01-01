@@ -3,4 +3,5 @@ import { createRoot } from 'react-dom/client';
 import './ui.css';
 import './kitchen.css';
 import App from './App.jsx';
-createRoot(document.getElementById('root')).render(<App />);
+import Crash from './crash.jsx';
+createRoot(document.getElementById('root')).render(<Crash><App /></Crash>);

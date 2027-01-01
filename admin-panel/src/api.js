@@ -9,7 +9,7 @@ export const call = async (p, o = {}, token = '') => {
   const rc = sessionStorage.getItem('dq_rest'); if (rc) h['X-Restaurant'] = rc;
   const safe = !o.method || o.method === 'GET';
   for (let attempt = 0; ; attempt++) {
-    let r; try { r = await fetch(API + p, { ...o, headers: h }); } catch { if (safe && attempt < 2) { await sleep(1500 * (attempt + 1)); continue; } throw new ApiError('Cannot reach the server. Check your connection and try again.', 0); }
+    let r; try { r = await fetch(API + p, { signal: AbortSignal.timeout?.(!o.method || o.method === 'GET' ? 30000 : 60000), ...o, headers: h }); } catch { if (safe && attempt < 2) { await sleep(1500 * (attempt + 1)); continue; } throw new ApiError('Cannot reach the server. Check your connection and try again.', 0); }
     if (r.ok) return r.status === 204 || r.headers.get('content-length') === '0' ? null : r.json();
     let m = '', mt = false, retry = false; try { const j = await r.json(); m = j.message || ''; mt = !!j.maintenance; retry = !!j.retry; } catch {}
     if (retry && attempt < 2) { await sleep(2500 * (attempt + 1)); continue; }   // database waking up: try again quietly

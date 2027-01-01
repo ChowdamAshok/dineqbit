@@ -9,7 +9,7 @@ import { ScanPanel, ScanGate } from './scan';
 import { G2048, Sudoku, Snake, Ludo } from './games';
 import BookView from './book';
 import PlateView from './plate';
-import { toss } from './fx';
+import { toss, tearOff } from './fx';
 import { Invites } from './online';
 import Flow, { FLOW } from './flow';
 import { receipt } from './receipt';
@@ -41,9 +41,9 @@ export default function App() {
   /** Switching pages: a coloured liquid pours up over the screen, the page changes underneath, then it drains away. */
   const [ludoJoin, setLudoJoin] = useState('');
   const openInvite = (code) => { setLudoJoin(code); setGk(g => g + 1); setGame('ludo'); };
-  const go = (s) => {
+  const go = (s, instant) => {
     setErr(''); if (s === screenRef.current) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; } if (txBusy.current) return;
-    if (s === 'item' || (screenRef.current === 'item' && s === 'menu') || matchMedia('(prefers-reduced-motion: reduce)').matches) { setScreen(s); window.scrollTo({ top: 0 }); return; }
+    if (instant || s === 'item' || (screenRef.current === 'item' && s === 'menu') || matchMedia('(prefers-reduced-motion: reduce)').matches) { setScreen(s); window.scrollTo({ top: 0 }); return; }
     txBusy.current = true; setTx({ phase: 'cover', ...(FLOW[s] || FLOW.menu) });
     setTimeout(() => { setScreen(s); window.scrollTo({ top: 0 }); setTx(t => t && { ...t, phase: 'reveal' }); }, 390);
     setTimeout(() => { setTx(null); txBusy.current = false; }, 830); };
@@ -110,7 +110,8 @@ export default function App() {
       if (user) { await claim(o); call('/api/customers/me', auth()).then(setUser).catch(() => {}); } go('success');
     } catch (e) { setErr(e.message); } setBusy(false);
   };
-  const login = async () => { setBusy(true); setErr(''); try { const u = await call(form.mode === 'login' ? '/api/customers/login' : '/api/customers/signup', { method: 'POST', body: JSON.stringify(form) }); localStorage.setItem(TK(), u.token); setUser(u); for (const x of orders) if (!x.order.customerId) await claim(x.order); go(active ? 'games' : order ? 'track' : 'menu'); } catch (e) { setErr(e.message); } setBusy(false); };
+  const [agree, setAgree] = useState(false);
+  const login = async () => { setBusy(true); setErr(''); try { const u = await call(form.mode === 'login' ? '/api/customers/login' : '/api/customers/signup', { method: 'POST', body: JSON.stringify({ ...form, consent: agree }) }); localStorage.setItem(TK(), u.token); setUser(u); for (const x of orders) if (!x.order.customerId) await claim(x.order); go(active ? 'games' : order ? 'track' : 'menu'); } catch (e) { setErr(e.message); } setBusy(false); };
   const submit = async (g, score) => { try { const r = await call('/api/games/score', { method: 'POST', body: JSON.stringify({ game: g, score }), ...auth() }); setUser(u => ({ ...u, coins: r.coins })); return r.gained > 0 ? 'Score saved' : 'Score saved'; } catch (e) { return e.message; } };
   const cancelOrder = async (o) => { if (!await confirmBox('Cancel this order? The kitchen has not started yet.', { title: 'Cancel order', danger: true, ok: 'Yes, cancel' })) return; try { await call('/api/orders/cancel', { method: 'POST', body: JSON.stringify({ ref: o.clientRef }) }); toast('Order cancelled'); refreshRef.current(); } catch (e) { toast.err(e.message); } };
   const switchTable = async (t) => { if (t.r === (sessionStorage.getItem('dq_rest') || '') && t.t === table) { go('menu'); return; } if (!await confirmBox('Switch to table ' + t.t + '? Your current cart and session will be cleared.', { title: 'Switch table', ok: 'Switch' })) return; sessionStorage.removeItem('dq_order'); sessionStorage.removeItem('dq_orders'); sessionStorage.removeItem('dq_end'); sessionStorage.setItem('dq_table', t.t); sessionStorage.setItem('dq_rest', t.r); location.replace(location.pathname + '?r=' + t.r + '&table=' + t.t); };
@@ -186,7 +187,7 @@ export default function App() {
     {prep?.avgMinutes && <div className="eta" style={{ justifyContent: 'center' }}><Timer className="ico" />Usually ready in about {prep.avgMinutes} minutes</div>}
     <div className="card pad" style={{ textAlign: 'left' }}><b className="row" style={{ gap: 8 }}><Gamepad2 className="ico sm" />20 minutes of game time unlocked</b><small className="muted">Enjoy the games until your session ends.</small></div>
     {!user && <div className="card pad">Log in to keep your order history{goal ? ' and loyalty stamps' : ''}.</div>}
-    <button className="btn primary xl block" onClick={() => go(user ? 'track' : 'login')}>Continue<ArrowRight className="ico" /></button></div>;
+    <button className="btn primary xl block" onClick={() => tearOff(() => go(user ? 'track' : 'login', true))}>Continue<ArrowRight className="ico" /></button></div>;
 
   else if (screen === 'scan') body = <div className="page col center" style={{ gap: 14, paddingTop: 10 }}><div className="gate-ic"><ScanLine /></div><h2>Scan a table QR code</h2><p className="sub">Scan another table's QR code, or pick a photo of it from your gallery, to open that table's menu.</p><ScanPanel onFound={switchTable} /></div>;
 
@@ -196,7 +197,8 @@ export default function App() {
     {form.mode === 'signup' && <input className="input" placeholder="Your name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />}
     <input className="input" placeholder="Email address" type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /><PasswordInput placeholder={form.mode === 'signup' ? 'Password (8+ characters)' : 'Password'} autoComplete={form.mode === 'signup' ? 'new-password' : 'current-password'} value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} onKeyDown={e => e.key === 'Enter' && login()} />
     {form.mode === 'login' && <button className="linkbtn" style={{ alignSelf: 'flex-end', marginTop: -6 }} onClick={() => setForgot(true)}>Forgot password?</button>}
-    <Err />{form.mode === 'signup' && /already registered/i.test(err) && <button className="btn soft block" onClick={() => { setErr(''); setForm({ ...form, mode: 'login' }); }}>Log in with this email instead</button>}<button className="btn primary xl block" disabled={busy} onClick={login}>{busy ? 'Please wait…' : form.mode === 'login' ? 'Log in' : 'Sign up'}</button>
+    {form.mode === 'signup' && <label style={{ display: 'flex', gap: 10, fontSize: 13.5, textAlign: 'left' }}><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /><span>I agree to the Terms and to my details being used as described in the Privacy notice.</span></label>}
+    <Err />{form.mode === 'signup' && /already registered/i.test(err) && <button className="btn soft block" onClick={() => { setErr(''); setForm({ ...form, mode: 'login' }); }}>Log in with this email instead</button>}<button className="btn primary xl block" disabled={busy || (form.mode === 'signup' && !agree)} onClick={login}>{busy ? 'Please wait…' : form.mode === 'login' ? 'Log in' : 'Sign up'}</button>
     <p className="center"><a href="#" onClick={e => { e.preventDefault(); setErr(''); setForm({ ...form, mode: form.mode === 'login' ? 'signup' : 'login' }); }}>{form.mode === 'login' ? 'New here? Create an account' : 'Have an account? Log in'}</a></p><button className="btn ghost block" onClick={() => go(order ? 'track' : 'menu')}>Skip for now</button></div>;
 
   else if (screen === 'track') body = user && !orders.length ? <History cfg={cfg} name={cfg.name} /> : !orders.length ? <Empty icon={ReceiptText} title="No orders yet" hint="Your orders and their live status will show up here."><button className="btn primary" onClick={() => go('menu')}>Browse the menu</button></Empty> : <div className="page col" style={{ gap: 14 }}>
