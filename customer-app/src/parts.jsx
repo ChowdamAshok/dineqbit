@@ -1,3 +1,4 @@
+import Notify, { stopNotifications } from './notify';
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { Check, Gift, Star, Wrench, CalendarDays, Users, Phone, PenLine, LogOut, Save, KeyRound, Coins } from 'lucide-react';
@@ -115,13 +116,13 @@ export function Profile({ user, setUser, goal, onLogout }) {
       <Field label="New password" hint="8 or more characters"><PasswordInput value={pw.password} onChange={e => setPw({ ...pw, password: e.target.value })} autoComplete="new-password" /></Field>
       <Field label="Repeat new password"><PasswordInput value={pw.again} onChange={e => setPw({ ...pw, again: e.target.value })} autoComplete="new-password" /></Field>
       {perr && <p className="err-text">{perr}</p>}<button className="btn block" disabled={pb || !pw.current || pw.password.length < 8} onClick={change}>{pb ? 'Changing…' : 'Change password'}</button></div>
-    <button className="btn block" onClick={onLogout}><LogOut className="ico" />Log out</button><DeleteAccount onDone={onLogout} /></div>;
+    <Notify /><button className="btn block" onClick={onLogout}><LogOut className="ico" />Log out</button><DeleteAccount onDone={onLogout} /></div>;
 }
 
 function DeleteAccount({ onDone }) {
   const [open, setOpen] = useState(false), [pw, setPw] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const go = async () => { setBusy(true); setErr('');
-    try { await call('/api/customers/me/delete', { method: 'POST', body: JSON.stringify({ password: pw }), headers: { 'X-Customer-Token': localStorage.getItem(TK()) || '' } }); onDone(); }
+    try { await call('/api/customers/me/delete', { method: 'POST', body: JSON.stringify({ password: pw }), headers: { 'X-Customer-Token': localStorage.getItem(TK()) || '' } }); await stopNotifications().catch(() => {}); onDone(); }
     catch (e) { setErr(e.message); setBusy(false); } };
   if (!open) return <button className="btn ghost block" onClick={() => setOpen(true)}>Delete my account</button>;
   return <div className="card pad col" style={{ gap: 10 }}><b>Delete your account?</b><p className="muted" style={{ fontSize: 13.5 }}>Your name, email, phone, coins and rewards are removed. Past order records stay with the restaurant for its accounts. This cannot be undone.</p>

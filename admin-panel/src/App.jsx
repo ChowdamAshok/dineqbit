@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { LayoutDashboard, ClipboardList, UtensilsCrossed, QrCode, CalendarDays, Boxes, Ticket, Star, Users, BarChart3, RotateCcw, CreditCard, UserCog, LifeBuoy, Settings as SettingsIcon, ChefHat, Lock, Search, Moon, Sun, Bell, Menu as MenuIcon, LogOut, Wrench, CheckCircle2 } from 'lucide-react';
+import { LayoutDashboard, ClipboardList, UtensilsCrossed, QrCode, CalendarDays, Boxes, Ticket, Star, Users, BarChart3, RotateCcw, CreditCard, UserCog, LifeBuoy, Settings as SettingsIcon, ChefHat, Lock, Search, Moon, Sun, Bell, Menu as MenuIcon, LogOut, Wrench, CheckCircle2, BellRing } from 'lucide-react';
 import { call, API, ApiError } from './api';
 import { Toaster, ConfirmHost, toast, useTheme, Skeleton, Locked } from './ui';
 import AuthForm from './AuthForm';
@@ -20,17 +20,18 @@ import Inventory from './pages/Inventory';
 import Support from './pages/Support';
 import Staff from './pages/Staff';
 import SettingsPage from './pages/Settings';
+import NotifyPage from './pages/Notify';
 import Plan from './pages/Plan';
 
 (() => { const h = new URLSearchParams(location.hash.slice(1)); if (h.get('t')) { try { const u = JSON.parse(h.get('u')); if (u && u.role === 'ADMIN') { sessionStorage.setItem('k', h.get('t')); sessionStorage.setItem('ku', JSON.stringify(u)); } } catch {} history.replaceState(null, '', location.pathname + location.search); } })();
 
 const NAV = [
   ['Operate', [['overview', 'Overview', LayoutDashboard], ['orders', 'Orders', ClipboardList], ['menu', 'Menu', UtensilsCrossed], ['floor', 'Tables', Armchair], ['tables', 'QR codes', QrCode], ['reservations', 'Reservations', CalendarDays, 'reservations'], ['inventory', 'Inventory', Boxes, 'inventory']]],
-  ['Grow', [['coupons', 'Coupons', Ticket, 'coupons'], ['reviews', 'Reviews', Star, 'feedback'], ['customers', 'Customers', Users, 'analytics_basic']]],
+  ['Grow', [['coupons', 'Coupons', Ticket, 'coupons'], ['reviews', 'Reviews', Star, 'feedback'], ['notify', 'Notifications', BellRing], ['customers', 'Customers', Users, 'analytics_basic']]],
   ['Money', [['sales', 'Sales reports', BarChart3], ['refunds', 'Refunds', RotateCcw, 'refunds'], ['plan', 'Plan & billing', CreditCard]]],
   ['Manage', [['staff', 'Staff', UserCog], ['support', 'Support', LifeBuoy], ['settings', 'Settings', SettingsIcon]]],
 ];
-const PAGES = { overview: Overview, orders: Orders, menu: MenuPage, floor: Floor, tables: Tables, sales: Sales, customers: Customers, coupons: Coupons, reservations: Reservations, refunds: Refunds, reviews: Reviews, inventory: Inventory, support: Support, staff: Staff, settings: SettingsPage, plan: Plan };
+const PAGES = { overview: Overview, orders: Orders, menu: MenuPage, floor: Floor, tables: Tables, sales: Sales, customers: Customers, coupons: Coupons, reservations: Reservations, refunds: Refunds, reviews: Reviews, inventory: Inventory, support: Support, staff: Staff, settings: SettingsPage, notify: NotifyPage, plan: Plan };
 const NEEDS = Object.fromEntries(NAV.flatMap(([, l]) => l.map(([k, , , f]) => [k, f])));
 
 export default function App() {

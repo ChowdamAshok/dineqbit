@@ -13,6 +13,7 @@ import { toss, tearOff } from './fx';
 import { Invites } from './online';
 import Flow, { FLOW } from './flow';
 import { receipt } from './receipt';
+import Notify, { NotifyPrompt } from './notify';
 import { Pic, VegDot, Stars, useFly, useLive, UpiQR, Welcome, Maintenance, NoteEditor, Loyalty, FeedbackBox, Reserve, Profile } from './parts';
 
 const RES = (() => { const q = new URLSearchParams(location.search); const r = (q.get('r') || '').toUpperCase(); return q.get('reserve') && /^[A-Z0-9]{4,12}$/.test(r) ? r : ''; })();
@@ -24,14 +25,18 @@ const RANK = { READY: 0, PREPARING: 1, ACCEPTED: 2, NEW: 2, SERVED: 3, CANCELLED
 const SORTS = [['rec', 'Recommended'], ['price-asc', 'Price: low to high'], ['price-desc', 'Price: high to low'], ['rating', 'Top rated'], ['quick', 'Quickest to prepare']];
 const queueText = (o, a) => o.status === 'READY' ? 'Ready — bringing it to your table' : ['NEW', 'ACCEPTED'].includes(o.status) ? (a > 0 ? `${a} order${a > 1 ? 's' : ''} ahead of yours in the kitchen` : "You're next — the kitchen will start soon") : (a > 0 ? `Being prepared · ${a} earlier order${a > 1 ? 's' : ''} still cooking` : 'Your food is being prepared now');
 
+const cacheKey = (k) => 'dq_cache_' + k + '_' + (sessionStorage.getItem('dq_rest') || '');
+const cached = (k, fallback) => { try { return JSON.parse(localStorage.getItem(cacheKey(k))) || fallback; } catch { return fallback; } };
+const keep = (k, v) => { try { localStorage.setItem(cacheKey(k), JSON.stringify(v)); } catch {} };
+
 export default function App() {
-  const [screen, setScreen] = useState(() => ss('dq_screen') === 'track' ? 'track' : 'menu'), [menu, setMenu] = useState([]), [cart, setCart] = useState({}), [notes, setNotes] = useState({}), [orderNote, setOrderNote] = useState(''), [noteOpen, setNoteOpen] = useState({});
+  const [screen, setScreen] = useState(() => ss('dq_screen') === 'track' ? 'track' : 'menu'), [menu, setMenu] = useState(() => cached('menu', [])), [cart, setCart] = useState({}), [notes, setNotes] = useState({}), [orderNote, setOrderNote] = useState(''), [noteOpen, setNoteOpen] = useState({});
   const [cat, setCat] = useState('All'), [q, setQ] = useState(''), [vegOnly, setVegOnly] = useState(false), [sort, setSort] = useState('rec'), [view, setView] = useState('list');
   const [item, setItem] = useState(null), [qty, setQty] = useState(1), [itemNote, setItemNote] = useState(''), [order, setOrder] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [pay, setPay] = useState('upi');
   const [user, setUser] = useState(null), [end, setEnd] = useState(+ss('dq_end') || 0), [now, setNow] = useState(Date.now()), [ref, setRef] = useState(newRef);
   const [form, setForm] = useState({ mode: 'login', name: '', email: '', password: '' }), [tab, setTab] = useState('Games'), [board, setBoard] = useState([]), [game, setGame] = useState(null), [gk, setGk] = useState(0), [gmode, setGmode] = useState('');
-  const [tcount, setTcount] = useState(0), [cfg, setCfg] = useState({ upi: '', name: '', loyaltyGoal: 0, coupons: false }), [utr, setUtr] = useState(''), [loaded, setLoaded] = useState(false), [minDone, setMin] = useState(false), [table, setTableS] = useState(initTable);
-  const [reqs, setReqs] = useState([]), [promos, setPromos] = useState([]), [orders, setOrders] = useState([]), [fb, setFb] = useState({}), [reviews, setReviews] = useState([]), [coinsUsed, setCoinsUsed] = useState(0), [gone, setGone] = useState(false);
+  const [tcount, setTcount] = useState(0), [cfg, setCfg] = useState(() => cached('cfg', { upi: '', name: '', loyaltyGoal: 0, coupons: false })), [utr, setUtr] = useState(''), [loaded, setLoaded] = useState(() => cached('menu', []).length > 0), [minDone, setMin] = useState(false), [table, setTableS] = useState(initTable);
+  const [reqs, setReqs] = useState([]), [promos, setPromos] = useState([]), [orders, setOrders] = useState([]), [fb, setFb] = useState({}), [reviews, setReviews] = useState([]), [coinsUsed, setCoinsUsed] = useState(0), [gone, setGone] = useState(() => !!sessionStorage.getItem('dq_welcomed'));
   const [prep, setPrep] = useState(null), [coupon, setCoupon] = useState(null), [cInput, setCInput] = useState(''), [offers, setOffers] = useState([]), [freeId, setFreeId] = useState(null), [osort, setOsort] = useState('new'), [maint, setMaint] = useState('');
   const [forgot, setForgot] = useState(false);
   const [theme, flipTheme] = useTheme('dq_theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -49,11 +54,11 @@ export default function App() {
     setTimeout(() => { setTx(null); txBusy.current = false; }, 830); };
 
   useEffect(() => { const h = (e) => setMaint(e.detail || ' '); window.addEventListener('dq-maint', h); return () => window.removeEventListener('dq-maint', h); }, []);
-  useEffect(() => { if (RES) return; call('/api/menu').then(m => { setMenu(m); setLoaded(true); }).catch(e => { setErr('Cannot reach the server: ' + e.message); setLoaded(true); }); }, []);
-  useEffect(() => { if (RES) return; call('/api/tables').then(r => setTcount(r.count)).catch(() => {}); call('/api/config').then(c => { setCfg(c); document.title = c.name || 'DineQbit'; if (!c.upi) setPay('cash'); }).catch(e => { setPay('cash'); if (/restaurant/i.test(e.message)) { sessionStorage.removeItem('dq_rest'); sessionStorage.removeItem('dq_table'); setTableS(''); } }); }, []);
+  useEffect(() => { if (RES) return; call('/api/menu').then(m => { keep('menu', m); setMenu(m); setLoaded(true); }).catch(e => { setErr('Cannot reach the server: ' + e.message); setLoaded(true); }); }, []);
+  useEffect(() => { if (RES) return; call('/api/tables').then(r => setTcount(r.count)).catch(() => {}); call('/api/config').then(c => { keep('cfg', c); setCfg(c); document.title = c.name || 'DineQbit'; if (!c.upi) setPay('cash'); }).catch(e => { setPay('cash'); if (/restaurant/i.test(e.message)) { sessionStorage.removeItem('dq_rest'); sessionStorage.removeItem('dq_table'); setTableS(''); } }); }, []);
   useEffect(() => { if (RES) return; const t = localStorage.getItem(TK()); if (t) call('/api/customers/me', auth()).then(setUser).catch(() => localStorage.removeItem(TK())); }, []);
-  useEffect(() => { const t = setTimeout(() => setMin(true), 1700); return () => clearTimeout(t); }, []);
-  useEffect(() => { if (loaded && minDone) { const t = setTimeout(() => setGone(true), 600); return () => clearTimeout(t); } }, [loaded, minDone]);
+  useEffect(() => { const t = setTimeout(() => setMin(true), 700); return () => clearTimeout(t); }, []);
+  useEffect(() => { if (minDone) { const t = setTimeout(() => { sessionStorage.setItem('dq_welcomed', '1'); setGone(true); }, 250); return () => clearTimeout(t); } }, [minDone]);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), end ? 1000 : 20000); return () => clearInterval(t); }, [end]);
   useEffect(() => { if (end && left === 0) setScreen('expired'); }, [end, left]);
   const playing = screen === 'games' && !!game;
@@ -124,7 +129,7 @@ export default function App() {
   const open = (m) => { setItem(m); setQty(cart[m.id] || 1); setItemNote(notes[m.id] || ''); go('item'); };
   const Err = () => err ? <p className="err-text" style={{ margin: '8px 0' }}>{err}</p> : null;
   const Back = ({ to = 'menu', label = 'Back' }) => <button className="back" onClick={() => go(to)}><ChevronLeft className="ico" />{label}</button>;
-  const ov = !gone && <Welcome name={cfg.name} table={table} done={loaded && minDone} />;
+  const ov = !gone && <Welcome name={cfg.name} table={table} done={minDone} />;
   const agoT = (t) => { const m = Math.max(0, Math.floor((now - new Date(t)) / 60000)); return m < 1 ? 'just now' : m + ' min ago'; };
   const rateBlock = (m) => { const f = fb[m.id]; if (!f || !f.count) return null; return <div className="rate"><Stars v={f.avg} /><b>{f.avg}</b><span className="muted">({f.count})</span></div>; };
   const meta = (m) => <div className="dmeta">{m.prepMinutes > 0 && <span><Timer className="ico sm" />{m.prepMinutes} min</span>}{rateBlock(m)}</div>;
@@ -187,6 +192,7 @@ export default function App() {
     {prep?.avgMinutes && <div className="eta" style={{ justifyContent: 'center' }}><Timer className="ico" />Usually ready in about {prep.avgMinutes} minutes</div>}
     <div className="card pad" style={{ textAlign: 'left' }}><b className="row" style={{ gap: 8 }}><Gamepad2 className="ico sm" />20 minutes of game time unlocked</b><small className="muted">Enjoy the games until your session ends.</small></div>
     {!user && <div className="card pad">Log in to keep your order history{goal ? ' and loyalty stamps' : ''}.</div>}
+    <Notify />
     <button className="btn primary xl block" onClick={() => tearOff(() => go(user ? 'track' : 'login', true))}>Continue<ArrowRight className="ico" /></button></div>;
 
   else if (screen === 'scan') body = <div className="page col center" style={{ gap: 14, paddingTop: 10 }}><div className="gate-ic"><ScanLine /></div><h2>Scan a table QR code</h2><p className="sub">Scan another table's QR code, or pick a photo of it from your gallery, to open that table's menu.</p><ScanPanel onFound={switchTable} /></div>;
@@ -241,7 +247,7 @@ export default function App() {
         <div className="dbot"><span className="price">{m.offerPercent > 0 && <s>{money(m.price)}</s>}{money(eff(m))}</span><Stepper m={m} /></div></div></div>)}</div>}</div>;
 
   const nav = [['menu', UtensilsCrossed, 'Menu'], ['cart', ShoppingBag, 'Cart'], ['scan', ScanLine, 'Scan'], ['track', ReceiptText, 'Orders'], ['games', Gamepad2, 'Play']];
-  return <>{ov}<div className="shell">
+  return <>{ov}{gone && <NotifyPrompt />}<div className="shell">
     {screen !== 'item' && <div className="top"><span className="logo">DineQbit<small style={{ display: 'block', fontSize: 12, opacity: .75 }}>{cfg.name}</small></span><span className="row" style={{ gap: 6 }}>
       <button className="pill icon" aria-label="Toggle dark mode" onClick={flipTheme}>{theme === 'dark' ? <Sun className="ico sm" /> : <Moon className="ico sm" />}</button>
       {user ? <button className="pill" onClick={() => go('account')} aria-label="My profile" title="My profile"><span className="av">{(user.name || '?')[0].toUpperCase()}</span></button> : <button className="pill" onClick={() => go('login')}><User className="ico sm" />Log in</button>}
