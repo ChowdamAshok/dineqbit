@@ -19,14 +19,16 @@ public class Push {
   private final App.Api api;
   private final Platform pf;
   private final PushRepo subs;
+  private final PushKeyRepo keyRepo;
   private final CustRepo custs;
   private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
   private final Map<String, Integer> sent = new ConcurrentHashMap<>();
 
-  Push(App.Api api, Platform pf, PushRepo subs, CustRepo custs) {
+  Push(App.Api api, Platform pf, PushRepo subs, CustRepo custs, PushKeyRepo keyRepo) {
     this.api = api;
     this.pf = pf;
     this.subs = subs;
+    this.keyRepo = keyRepo;
     this.custs = custs;
   }
 
@@ -126,13 +128,15 @@ public class Push {
   }
 
   private synchronized String[] keys() throws Exception {
-    var pub = pf.settings.findById("vapid_public");
-    var priv = pf.settings.findById("vapid_private");
-    if (pub.isPresent() && priv.isPresent()) return new String[] { pub.get().val, priv.get().val };
-    String[] k = WebPush.newKeys();
-    pf.save("vapid_public", k[0]);
-    pf.save("vapid_private", k[1]);
-    return k;
+    PushKey saved = keyRepo.findById(1L).orElse(null);
+    if (saved == null) {
+      String[] k = WebPush.newKeys();
+      saved = new PushKey();
+      saved.publicKey = k[0];
+      saved.privateKey = k[1];
+      keyRepo.save(saved);
+    }
+    return new String[] { saved.publicKey, saved.privateKey };
   }
 
   private static String quote(String s) {
