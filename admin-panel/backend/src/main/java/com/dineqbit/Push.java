@@ -42,15 +42,8 @@ public class Push {
     if (!allowed(endpoint) || p256dh.length() > 120 || auth.length() > 40 || p256dh.isEmpty() || auth.isEmpty())
       throw api.bad("This browser cannot receive notifications");
     Restaurant r = api.rest();
-    PushSub s = subs.findByEndpoint(endpoint);
-    if (s == null) s = new PushSub();
-    s.endpoint = endpoint;
-    s.p256dh = p256dh;
-    s.auth = auth;
-    s.restaurantId = r.id;
     Customer c = token == null || token.isBlank() ? null : custs.findByToken(token);
-    s.customerId = c != null && r.id.equals(c.restaurantId) ? c.id : null;
-    subs.save(s);
+    subs.upsert(endpoint, p256dh, auth, r.id, c != null && r.id.equals(c.restaurantId) ? c.id : null);
     return Map.of("ok", true);
   }
 

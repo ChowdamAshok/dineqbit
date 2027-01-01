@@ -35,20 +35,27 @@ export async function stopNotifications() {
 export default function Notify() {
   const [on, setOn] = useState(false), [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
   // re-send an existing subscription so it is linked to whoever is logged in now
-  useEffect(() => { if (supported()) current().then((s) => { if (s && Notification.permission === 'granted') send(s).then(() => setOn(true)).catch((e) => setMsg('Could not register this phone: ' + e.message)); }).catch(() => {}); }, []);
+  useEffect(() => { if (supported()) current().then((s) => { if (s && Notification.permission === 'granted') { setOn(true); send(s).catch((e) => setMsg('Could not register this phone: ' + e.message)); } }).catch(() => {}); }, []);
   if (!supported() && !iphone()) return null;
   const start = async () => {
     setBusy(true); setMsg('');
     try {
       await startNotifications(); setOn(true);
     } catch (e) { setMsg(e.message); }
+    setOn(!!await current().catch(() => null));
     setBusy(false);
   };
-  return <div className="card pad col" style={{ gap: 8 }}><b>🔔 Offers and reminders</b>
+  const stop = async () => {
+    setBusy(true); setMsg('');
+    try { await stopNotifications(); setOn(false); } catch (e) { setMsg(e.message); }
+    setBusy(false);
+  };
+  return <div className="card pad col" style={{ gap: 8 }}><b>🔔 Offers and reminders{supported() && <span style={{ float: 'right', color: on ? '#1D7A4F' : '#888' }}>{on ? '● On' : '○ Off'}</span>}</b>
     {!supported() ? <p className="muted" style={{ fontSize: 13.5 }}>On iPhone: tap Share, then “Add to Home Screen”, and open DineQbit from that icon.</p> : <>
       <p className="muted" style={{ fontSize: 13.5 }}>{on ? 'Notifications are on for this phone.' : 'Get this restaurant’s offers on your phone. You can turn it off any time.'}</p>
-      <button className={'btn block' + (on ? '' : ' primary')} disabled={busy} onClick={on ? () => stopNotifications().then(() => setOn(false)) : start}>{busy ? 'Please wait…' : on ? 'Turn off' : 'Turn on notifications'}</button></>}
-    {msg && <p role="alert" style={{ color: '#c0392b', fontSize: 13 }}>{msg}</p>}</div>;
+      <button className={'btn block' + (on ? '' : ' primary')} disabled={busy} onClick={on ? stop : start}>{busy ? 'Please wait…' : on ? 'Turn off' : 'Turn on notifications'}</button></>}
+    {msg && <p role="alert" style={{ color: '#c0392b', fontSize: 13 }}>{msg}</p>}
+    {msg && on && <button className="btn block" disabled={busy} onClick={start}>Try again</button>}</div>;
 }
 
 /** Asks once after the table is scanned. The browser's own question only appears after "Allow". */
