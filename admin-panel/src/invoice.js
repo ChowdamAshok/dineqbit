@@ -13,7 +13,7 @@ export async function invoicePdf(o, r = {}) {
   autoTable(d, { startY: 60, head: [['#', 'Item', 'Qty', 'Rate', 'Amount']], body: o.items.map((l, i) => [i + 1, l.name + (l.note ? '\n  Note: ' + l.note : ''), l.qty, rs(l.price), rs(l.price * l.qty)]),
     theme: 'striped', headStyles: { fillColor: [29, 92, 69], textColor: 255, fontStyle: 'bold' }, styles: { fontSize: 10, cellPadding: 2.6 }, columnStyles: { 0: { cellWidth: 10 }, 2: { halign: 'center', cellWidth: 16 }, 3: { halign: 'right', cellWidth: 32 }, 4: { halign: 'right', cellWidth: 34 } }, margin: { left: 14, right: 14 } });
   let y = d.lastAutoTable.finalY + 8; const row = (l, v, b = false) => { d.setFont('helvetica', b ? 'bold' : 'normal'); d.setFontSize(b ? 12 : 10); d.text(l, 120, y); d.text(v, W - 14, y, { align: 'right' }); y += b ? 8 : 6; };
-  row('Subtotal', rs(sub)); row('CGST (2.5%)', rs(gst / 2)); row('SGST (2.5%)', rs(gst / 2));
+  row('Subtotal', rs(sub)); row('CGST', rs(gst / 2)); row('SGST', rs(gst / 2));
   if (o.couponDiscount > 0) row('Coupon ' + o.couponCode, '- ' + rs(o.couponDiscount)); if (o.coinsUsed > 0) row('Coins used (' + o.coinsUsed + ')', '- ' + rs(o.coinsUsed / 10));
   d.setDrawColor(200); d.line(120, y - 2, W - 14, y - 2); y += 3; row('Total', rs(o.total), true);
   if (o.note) { d.setFont('helvetica', 'italic'); d.setFontSize(9); d.setTextColor(110); d.text('Order note: ' + o.note, 14, y + 4); }

@@ -22,6 +22,7 @@ public class Mailer {
   public Mailer(ObjectProvider<JavaMailSender> p) {
     sender = p.getIfAvailable();
   }
+  volatile String lastError = "";
 
   public boolean enabled() {
     return sender != null && from != null && !from.isBlank();
@@ -39,7 +40,7 @@ public class Mailer {
       sender.send(m);
       return true;
     } catch (Exception e) {
-      log.error("Email to {} failed: {}", to, e.getMessage());
+      lastError = String.valueOf(e.getMessage()); log.error("Email to {} failed: {}", to, e.getMessage());
       return false;
     }
   }

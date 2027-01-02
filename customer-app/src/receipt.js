@@ -7,7 +7,7 @@ export async function receipt(o, name, cfg = {}) {
   const sub = o.items.reduce((s, l) => s + l.price * l.qty, 0);
   o.items.forEach((l) => { t(l.qty + ' x ' + String(l.name).slice(0, 38), 12); t(rs(l.price * l.qty), W - 12, { align: 'right' }); y += 5; if (l.note) { t('   ' + String(l.note).slice(0, 50), 12, {}, 8); y += 4; } y += 1; });
   y += 1; d.line(12, y, W - 12, y); y += 7;
-  t('Subtotal', 12); t(rs(sub), W - 12, { align: 'right' }); y += 6; t('GST (5%)', 12); t(rs(o.total + (o.discount || 0) - sub), W - 12, { align: 'right' }); y += 6;
+  t('Subtotal', 12); t(rs(sub), W - 12, { align: 'right' }); y += 6; t('GST', 12); t(rs(o.total + (o.discount || 0) - sub), W - 12, { align: 'right' }); y += 6;
   if (o.couponDiscount > 0) { t('Coupon ' + o.couponCode, 12); t('- ' + rs(o.couponDiscount), W - 12, { align: 'right' }); y += 6; }
   if (o.coinsUsed > 0) { t('Coins used (' + o.coinsUsed + ')', 12); t('- ' + rs(o.coinsUsed / 10), W - 12, { align: 'right' }); y += 6; }
   t('Total paid', 12, {}, 12, true); t(rs(o.total), W - 12, { align: 'right' }, 12, true); y += 9;

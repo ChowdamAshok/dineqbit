@@ -124,6 +124,20 @@ public class Push {
         .build(), HttpResponse.BodyHandlers.discarding());
   }
 
+  /** Platform owner: one message to the subscribers of every restaurant. */
+  @PostMapping("/broadcast")
+  public Map<String, Object> broadcast(@RequestHeader(value = "Authorization", required = false) String k,
+      @RequestBody Map<String, String> b) {
+    api.sup(k);
+    String title = b.getOrDefault("title", "").trim(), body = b.getOrDefault("body", "").trim();
+    if (title.isEmpty() || body.isEmpty() || title.length() > 60 || body.length() > 200)
+      throw api.bad("Enter a title (up to 60 letters) and a message (up to 200)");
+    if (sent.merge("all:" + LocalDate.now(), 1, Integer::sum) > 3) throw api.bad("Daily limit of 3 platform messages reached");
+    int n = 0;
+    for (PushSub s : subs.findAll()) try { deliver(s, title, body); n++; } catch (Exception e) { /* skip a bad subscription */ }
+    return Map.of("sent", n);
+  }
+
   // Only the browser makers' push services: the server never calls any other address a client supplies.
   private static boolean allowed(String endpoint) {
     try {

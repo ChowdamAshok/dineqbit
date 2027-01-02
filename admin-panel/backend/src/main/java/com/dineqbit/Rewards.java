@@ -10,6 +10,42 @@ import org.springframework.stereotype.Component;
 public class Rewards {
   static final int KEEP = 4;
   private static final ZoneId IST = ZoneId.of("Asia/Kolkata");
+  /** Published when the kitchen finishes an order. */
+  public record Ready(Long restaurantId, Long customerId, Long orderId) {}
+  private final java.util.Set<Long> told = java.util.concurrent.ConcurrentHashMap.newKeySet();
+  @org.springframework.beans.factory.annotation.Autowired App.Api api;
+
+  @org.springframework.context.event.EventListener
+  public void ready(Ready e) {
+    if (e.customerId() == null || !told.add(e.orderId())) return;
+    for (PushSub s : subs.findByRestaurantId(e.restaurantId()))
+      if (e.customerId().equals(s.customerId)) quietly(s, "Your food is ready 🍽️", "Order #" + e.orderId() + " is ready. Enjoy your meal!");
+  }
+
+  @Scheduled(cron = "0 30 12 * * *", zone = "Asia/Kolkata")
+  public void lunch() { meal("Lunch time 🍛", false); }
+
+  @Scheduled(cron = "0 30 19 * * *", zone = "Asia/Kolkata")
+  public void dinner() { meal("Dinner time 🍽️", true); }
+
+  /** Only for restaurants that switched meal reminders on. At dinner, people with a streak hear about it. */
+  private void meal(String title, boolean streak) {
+    for (PushSub s : subs.findAll()) {
+      var r = api.restById(s.restaurantId);
+      if (r == null || !r.active || !Boolean.TRUE.equals(r.mealReminders)) continue;
+      Customer c = s.customerId == null ? null : custs.findById(s.customerId).orElse(null);
+      int n = c == null || c.deletedAt != null ? 0 : stamps(c);
+      String text = streak && n > 0 && !today().toString().equals(c.lastStampDay)
+          ? "Keep your streak 🔥 You have " + n + " visit days at " + r.name + "."
+          : "Feeling hungry? Fresh food is waiting at " + r.name + ".";
+      quietly(s, title, text);
+    }
+  }
+
+  private void quietly(PushSub s, String title, String body) {
+    try { push.deliver(s, title, body); } catch (Exception e) { /* a lost reminder is not worth an error */ }
+  }
+
   private final CustRepo custs;
   private final PushRepo subs;
   private final Push push;

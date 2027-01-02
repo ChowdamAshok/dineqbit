@@ -51,6 +51,15 @@ function Database({ A }) {
     <div className="card pad"><div className="card-h"><h3>Slowest endpoints</h3><span className="muted" style={{ fontSize: 13 }}>average time since the server started</span></div>{q.slowest.length ? <DataTable rows={q.slowest} rowKey={r => r.endpoint} cols={[{ h: 'Endpoint', r: r => <code>{r.endpoint}</code> }, { h: 'Calls', num: true, r: r => num(r.calls) }, { h: 'Avg', num: true, r: r => r.avgMs + ' ms' }, { h: 'Max', num: true, r: r => r.maxMs + ' ms' }, { h: 'Errors', num: true, r: r => r.errors }]} /> : <p className="muted">No traffic recorded yet.</p>}</div>
     <p className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>Queries slower than 400 ms are written to the server log, and any query running over 20 s is cancelled. Indexes on the busy tables are created automatically on start-up.</p></>;
 }
+function Broadcast({ A }) {
+  const [f, setF] = useState({ title: '', body: '' });
+  const send = async () => { if (!window.confirm('Send to every restaurant’s subscribers?')) return;
+    try { const r = await A('/api/push/broadcast', { method: 'POST', body: JSON.stringify(f) }); toast(`Sending to ${r.sent} device(s)`); setF({ title: '', body: '' }); } catch (e) { toast.err(e.message); } };
+  return <div className="card pad" style={{ maxWidth: 480, display: 'grid', gap: 10, marginTop: 14 }}><b>Notify all restaurants’ customers</b>
+    <input className="input" aria-label="Title" placeholder="Title" maxLength={60} value={f.title} onChange={e => setF({ ...f, title: e.target.value })} />
+    <textarea className="input" aria-label="Message" placeholder="Message" rows={3} maxLength={200} value={f.body} onChange={e => setF({ ...f, body: e.target.value })} />
+    <button className="btn primary" disabled={!f.title.trim() || !f.body.trim()} onClick={send}>Send to all</button></div>;
+}
 function Support({ A }) {
   const [f, setF] = useState(null), [busy, setBusy] = useState(false);
   useEffect(() => { A('/api/support').then(setF).catch(e => toast.err(e.message)); }, []);
@@ -64,5 +73,5 @@ function Support({ A }) {
 export default function PlatformPage({ c }) {
   const { A, reload } = c; const [t, setT] = useState('maint');
   return <><PageHead title="Health & security" sub="Maintenance, security, logs, backups and database performance"><Tabs tabs={[['maint', 'Maintenance'], ['sec', 'Security'], ['logs', 'Logs'], ['bk', 'Backups'], ['db', 'Database'], ['support', 'Customer care']]} value={t} onChange={setT} /></PageHead>
-    {t === 'maint' && <Maintenance A={A} reload={reload} />}{t === 'sec' && <Security A={A} />}{t === 'logs' && <Logs A={A} />}{t === 'bk' && <Backups A={A} />}{t === 'db' && <Database A={A} />}{t === 'support' && <Support A={A} />}</>;
+    {t === 'maint' && <Maintenance A={A} reload={reload} />}{t === 'sec' && <Security A={A} />}{t === 'logs' && <Logs A={A} />}{t === 'bk' && <Backups A={A} />}{t === 'db' && <Database A={A} />}{t === 'support' && <><Support A={A} /><Broadcast A={A} /></>}</>;
 }

@@ -128,4 +128,14 @@ public class Reset {
     pf.audit("PASSWORD_RESET_SELF", email, scope, rid, "Password changed with an emailed code");
     return Map.of("ok", true);
   }
+  /** Platform owner: send a test email and see exactly why it fails. */
+  @PostMapping("/test-email")
+  Map<String, Object> testEmail(@RequestHeader(value = "Authorization", required = false) String k, @RequestBody Map<String, String> b) {
+    api.sup(k);
+    if (!mail.enabled())
+      throw api.bad("Email is not set up: add SPRING_MAIL_HOST, SPRING_MAIL_PORT, SPRING_MAIL_USERNAME, SPRING_MAIL_PASSWORD and APP_MAIL_FROM");
+    if (!mail.send(b.getOrDefault("to", "").trim(), "DineQbit test email", "Email is working."))
+      throw api.bad("Sending failed: " + mail.lastError);
+    return Map.of("ok", true);
+  }
 }

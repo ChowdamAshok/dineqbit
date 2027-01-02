@@ -1,7 +1,7 @@
 /* DineQbit design kit — natural, clean, professional. Shared by all four apps. */
 :root{
   --bg:#F3F5F1; --surface:#FFFFFF; --surface-2:#F8FAF6; --sunken:#ECF0E8; --line:#E1E6DD; --line-2:#CDD5C7;
-  --ink:#16211A; --ink-2:#47554B; --ink-3:#74827A;
+  --ink:#16211A; --ink-2:#47554B; --ink-3:#5b6a61;
   --brand:#1D5C45; --brand-hover:#174A37; --brand-soft:#E3EEE7; --brand-ink:#FFFFFF;
   --accent:#B3761A; --accent-soft:#F8EDD6;
   --ok:#2B7A4B; --ok-soft:#E0F0E6; --warn:#A8700F; --warn-soft:#FAEED2; --err:#B3392D; --err-soft:#FAE5E2; --info:#2F6592; --info-soft:#E1EDF7;
@@ -16,7 +16,7 @@
 }
 [data-theme=dark]{
   --bg:#0E1411; --surface:#151D18; --surface-2:#1A241E; --sunken:#111813; --line:#24302A; --line-2:#33423A;
-  --ink:#E8EFEA; --ink-2:#A9B6AD; --ink-3:#74837A;
+  --ink:#E8EFEA; --ink-2:#A9B6AD; --ink-3:#93a39a;
   --brand:#52B68E; --brand-hover:#6AC8A1; --brand-soft:#173026; --brand-ink:#08130E;
   --accent:#E2A64E; --accent-soft:#33260F;
   --ok:#5FC48B; --ok-soft:#14301F; --warn:#E3AE4F; --warn-soft:#33260F; --err:#EE7B6E; --err-soft:#3A1B17; --info:#7DB3E0; --info-soft:#172A3B;

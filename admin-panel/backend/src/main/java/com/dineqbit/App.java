@@ -38,7 +38,7 @@ public class App {
   // ---------- Every restaurant-owned row carries restaurantId: data is fully separated per restaurant ----------
   @Entity @Table(name = "restaurants") public static class Restaurant { @Id @GeneratedValue public Long id;
     @Column(unique = true) public String code; @Column(unique = true) public String kitchenCode;
-    public String name, upiId = "", address, phone, gstin; public int tableCount = 6; public boolean active = true; public Boolean verifyUpi; public Integer delayMinutes, loyaltyGoal; public Instant createdAt = Instant.now(); }
+    public String name, upiId = "", address, phone, gstin; public int tableCount = 6; public boolean active = true; public Boolean verifyUpi, mealReminders; public Integer gstPercent; public Integer delayMinutes, loyaltyGoal; public Instant createdAt = Instant.now(); }
   @Entity @Table(name = "menu_items") public static class MenuItem { @Id @GeneratedValue public Long id; public Long restaurantId;
     public String name, category, imageUrl, station, description; public double price; public boolean available = true; public Integer offerPercent, prepMinutes; public Boolean veg; }
   @Embeddable public static class Line { public Long menuItemId; public String name; public double price; public int qty; public String note, itemStatus; public Integer lid; }
@@ -166,7 +166,7 @@ public class App {
             else { t.price = 0; t.name = t.name + " (birthday gift)"; }
             cu.birthdayUsed = Rewards.today().getYear(); o.birthdayGift = true; } }
         int n = 1; double sub = 0; for (Line x : built) { x.lid = n++; sub += x.price * x.qty; }
-        double total = sub + Math.round(sub * 0.05); // 5% GST on the food
+        double total = sub + Math.round(sub * (r.gstPercent == null ? 5 : r.gstPercent) / 100.0); // 5% GST on the food
         M.Coupon cp = null;
         if (!code.isEmpty()) { Coupons.Hit h = cps.check(r.id, code, sub, cu); cp = h.coupon(); cp.usedCount = (cp.usedCount == null ? 0 : cp.usedCount) + 1; o.couponCode = cp.code; o.couponDiscount = h.discount(); o.discount = h.discount(); total -= h.discount(); }
         if (used != 0) { // optional: 100 coins = Rs.10 off
@@ -202,11 +202,12 @@ public class App {
       return orders.findByRestaurantIdAndCreatedAtAfter(u.restaurantId, Instant.now().minusSeconds(d * 86400L), org.springframework.data.domain.PageRequest.of(0, 4000, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "id"))); }
     static final List<String> LIVE = List.of("NEW", "ACCEPTED", "PREPARING", "READY");
     /** Moves an order to a new status and runs everything that should follow: item states, timestamps, loyalty stamps, cancellation clean-up. */
+    @org.springframework.beans.factory.annotation.Autowired org.springframework.context.ApplicationEventPublisher events;
     Ord applyStatus(Ord o, String status, String role, String reason) {
       if (o.status.equals(status)) return o; Instant now = Instant.now(); String prev = o.status; o.status = status; o.updatedAt = now;
       switch (status) {
         case "PREPARING": if (o.preparingAt == null) o.preparingAt = now; for (Line l : o.items) if (l.itemStatus == null || "PENDING".equals(l.itemStatus)) l.itemStatus = "PREPARING"; break;
-        case "READY": if (o.readyAt == null) o.readyAt = now; for (Line l : o.items) if (!"SERVED".equals(l.itemStatus)) l.itemStatus = "DONE"; break;
+        case "READY": events.publishEvent(new Rewards.Ready(o.restaurantId, o.customerId, o.id)); if (o.readyAt == null) o.readyAt = now; for (Line l : o.items) if (!"SERVED".equals(l.itemStatus)) l.itemStatus = "DONE"; break;
         case "SERVED": if (o.readyAt == null) o.readyAt = now; for (Line l : o.items) l.itemStatus = "SERVED"; awardStamp(o); break;
         case "CANCELLED": o.cancelledBy = role; o.cancelReason = reason == null ? "Cancelled" : reason; cancelEffects(o); break;
         default: break; }
@@ -234,7 +235,7 @@ public class App {
       if (t == null) throw bad("Item not found"); t.itemStatus = status; Instant now = Instant.now(); o.updatedAt = now;
       boolean allServed = o.items.stream().allMatch(l -> "SERVED".equals(l.itemStatus)), allReady = o.items.stream().allMatch(l -> "DONE".equals(l.itemStatus) || "SERVED".equals(l.itemStatus)), any = o.items.stream().anyMatch(l -> l.itemStatus != null && !"PENDING".equals(l.itemStatus));
       if (allServed) applyStatus(o, "SERVED", null, null);                       // every dish served -> order served
-      else if (allReady) { o.status = "READY"; if (o.readyAt == null) o.readyAt = now; } // everything cooked, some still to serve
+      else if (allReady) { events.publishEvent(new Rewards.Ready(o.restaurantId, o.customerId, o.id)); o.status = "READY"; if (o.readyAt == null) o.readyAt = now; } // everything cooked, some still to serve
       else { if ("READY".equals(o.status)) { o.status = "PREPARING"; o.readyAt = null; }
         if (any && ("NEW".equals(o.status) || "ACCEPTED".equals(o.status))) { o.status = "PREPARING"; if (o.preparingAt == null) o.preparingAt = now; } }
       Ord sv = orders.save(o); ping(o.restaurantId, "order"); return sv; }
@@ -256,7 +257,7 @@ public class App {
 
     // ---------- restaurant settings (admin) ----------
     @GetMapping("/config") Map<String,Object> config() { Restaurant r = rest(); Map<String,Object> m = new LinkedHashMap<>(); m.put("name", r.name); m.put("upi", r.upiId == null ? "" : r.upiId);
-      m.put("address", r.address == null ? "" : r.address); m.put("phone", r.phone == null ? "" : r.phone); m.put("loyaltyGoal", plans.has(r.id, "loyalty") ? (r.loyaltyGoal == null ? 6 : r.loyaltyGoal) : 0);
+      m.put("gst", r.gstPercent == null ? 5 : r.gstPercent); m.put("mealReminders", Boolean.TRUE.equals(r.mealReminders)); m.put("address", r.address == null ? "" : r.address); m.put("phone", r.phone == null ? "" : r.phone); m.put("loyaltyGoal", plans.has(r.id, "loyalty") ? (r.loyaltyGoal == null ? 6 : r.loyaltyGoal) : 0);
       m.put("coupons", plans.has(r.id, "coupons")); m.put("reservations", plans.has(r.id, "reservations")); return m; }
     @GetMapping("/tables") Map<String,Integer> tableCount() { return Map.of("count", rest().tableCount); }
     @GetMapping("/restaurant") Map<String,Object> myRestaurant(@RequestHeader(value="Authorization",required=false) String k) { StaffUser u = auth(k, false); Restaurant r = activeOf(u.restaurantId);
@@ -272,6 +273,8 @@ public class App {
         if (!enc.matches(b.getOrDefault("password", ""), u.pwHash)) throw deny("Enter your admin password to change the UPI ID"); r.upiId = up; }
       if (!nm.isEmpty()) r.name = nm; if (b.containsKey("verifyUpi")) r.verifyUpi = Boolean.parseBoolean(b.get("verifyUpi"));
       if (b.containsKey("address")) r.address = clean(b.get("address"), 160); if (b.containsKey("phone")) r.phone = clean(b.get("phone"), 20);
+      if (b.get("gst") != null) { String g = String.valueOf(b.get("gst")); if (!g.matches("\\d{1,2}") || Integer.parseInt(g) > 28) throw bad("GST must be a whole number from 0 to 28"); r.gstPercent = Integer.parseInt(g); }
+      if (b.get("mealReminders") != null) r.mealReminders = "true".equals(String.valueOf(b.get("mealReminders")));
       if (b.containsKey("gstin")) { String g = b.get("gstin") == null ? "" : b.get("gstin").trim().toUpperCase(); if (!g.isEmpty() && !g.matches("[0-9A-Z]{15}")) throw bad("GSTIN must be 15 letters and numbers"); r.gstin = g.isEmpty() ? null : g; }
       try { if (b.containsKey("delayMinutes")) r.delayMinutes = Math.max(3, Math.min(120, Integer.parseInt(b.get("delayMinutes").trim()))); if (b.containsKey("loyaltyGoal")) r.loyaltyGoal = Math.max(0, Math.min(20, Integer.parseInt(b.get("loyaltyGoal").trim()))); } catch (NumberFormatException e) { throw bad("Enter whole numbers for minutes and visits"); }
       saveRest(r);

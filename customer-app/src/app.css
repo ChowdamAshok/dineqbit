@@ -165,3 +165,8 @@ h2.sec{font-size:18px;margin:22px 0 10px;display:flex;align-items:center;gap:8px
 .vtog.diet{cursor:pointer;padding-right:8px;font:inherit;font-weight:600;color:var(--ink);background:var(--surface)}
 .vtog.diet.veg{border-color:#1d8a4a}.vtog.diet.nonveg{border-color:#c0392b}
 .dish{content-visibility:auto;contain-intrinsic-size:auto 120px}
+
+/* contrast: readable small text */
+:root:not([data-theme="dark"]){--ink-3:#5b6a61}
+.shell .top .logo small,.logo small{color:var(--ink);opacity:1}
+:root:not([data-theme="dark"]) .badge{color:#7c5009}

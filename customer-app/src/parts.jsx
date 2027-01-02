@@ -60,11 +60,11 @@ export function NoteEditor({ value = '', onChange, chips }) {
 export function Loyalty({ user, goal, onLogin }) {
   const [open, setOpen] = useState(false);
   if (!goal) return null; const st = Math.min(goal, user?.stamps || 0), free = user?.freeStarters || 0, left = goal - st;
-  return <><div className="card loyal rise" role="button" tabIndex={0} style={{ cursor: 'pointer' }} onClick={(e) => { if (!e.target.closest('button')) setOpen(true); }} onKeyDown={(e) => { if (e.key === 'Enter') setOpen(true); }}><div className="lt"><h4><Gift className="ico" style={{ color: 'var(--accent)' }} />Free starter rewards</h4><span className="badge accent">{goal} visit days</span></div>
+  return <><div className="card loyal rise" style={{ cursor: 'pointer' }} onClick={(e) => { if (!e.target.closest('button')) setOpen(true); }}><div className="lt"><h4><Gift className="ico" style={{ color: 'var(--accent)' }} />Free starter rewards</h4><span className="badge accent">{goal} visit days</span></div>
     <div className="stamps">{Array.from({ length: goal }, (_, i) => <div key={i} className={'stamp' + (i < st ? ' on' : i === goal - 1 ? ' gift' : '')} style={{ '--i': i }}>{i < st ? <Check className="ico sm" /> : i === goal - 1 ? <Gift className="ico sm" /> : i + 1}</div>)}</div>
     {user ? <p className="sub" style={{ marginTop: 12, fontSize: 13.5 }}>{left === 1 ? 'One more visit day and your next starter is free.' : left + ' more visit days to your next free starter. Under 4 visits lapse when a new month starts.'}</p>
       : <div className="row between" style={{ marginTop: 12 }}><span className="sub" style={{ fontSize: 13.5 }}>Log in to start collecting stamps.</span><button className="btn sm soft" onClick={onLogin}>Log in</button></div>}
-    {free > 0 && <div className="reward"><Gift className="ico" />You have {free} free starter{free > 1 ? 's' : ''}! Add a starter to your cart and claim it there.</div>}<p className="sub" style={{ marginTop: 8, fontWeight: 700, color: 'var(--brand)', fontSize: 13 }}>See my streak road →</p></div>
+    {free > 0 && <div className="reward"><Gift className="ico" />You have {free} free starter{free > 1 ? 's' : ''}! Add a starter to your cart and claim it there.</div>}<button type="button" style={{ marginTop: 8, fontWeight: 700, color: 'var(--brand)', fontSize: 13 }} onClick={() => setOpen(true)}>See my streak road →</button></div>
     {open && <StreakPage user={user} goal={goal} onClose={() => setOpen(false)} onLogin={() => { setOpen(false); onLogin(); }} />}</>;
 }
 
