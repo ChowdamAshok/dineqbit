@@ -1,0 +1,34 @@
+.sk{--g:#e6c15a;position:fixed;inset:0;z-index:430;overflow-y:auto;background:radial-gradient(120% 60% at 50% 0,#1c4634,#0b1712 60%,#08110d);color:#f3efe2;animation:skUp .4s cubic-bezier(.2,.9,.25,1) both}
+.sk-in{max-width:440px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 20px 36px;text-align:center}
+.sk header{display:flex;justify-content:space-between;align-items:center}.sk header span{font-size:11.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--g);font-weight:700}
+.sk header button{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#f3efe2;border:1px solid #ffffff26;background:#ffffff0d}
+.sk-dial{position:relative;width:188px;height:188px;margin:18px auto 8px}.sk-dial svg{width:100%;transform:rotate(-90deg)}
+.sk-dial circle{fill:none;stroke:#ffffff14;stroke-width:7}.sk-dial .v{stroke:var(--g);stroke-linecap:round;transition:stroke-dasharray 1s;animation:skRing 1.2s .2s ease both}
+.sk-dial div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.sk-dial b{font:700 58px var(--display);line-height:1}.sk-dial small{opacity:.6;font-size:12px}
+.sk-lead{font-weight:600;font-size:15px}
+.sk-cta{margin-top:12px;padding:12px 24px;border-radius:99px;background:linear-gradient(135deg,#fbe7a2,#c79a2b);color:#1b1405;font-weight:700}
+.sk-won{display:flex;gap:7px;justify-content:center;align-items:center;color:var(--g);font-weight:700;margin-top:8px;font-size:13.5px}
+.sk-rewards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0 26px;text-align:left}
+.sk-rewards>div{display:flex;flex-direction:column;gap:5px;padding:14px;border-radius:18px;border:1px solid #ffffff1c;background:linear-gradient(150deg,#ffffff12,#ffffff05);animation:skIn .5s .25s both}
+.sk-rewards .got{border-color:var(--g);box-shadow:0 0 26px #e6c15a33}
+.sk-rewards i{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:#e6c15a1f;color:var(--g)}
+.sk-rewards b{font-size:13.5px}.sk-rewards small{opacity:.6;font-size:12px}
+.sk-rewards s{height:4px;border-radius:9px;background:#ffffff18;overflow:hidden}.sk-rewards em{display:block;height:100%;background:var(--g)}
+.sk h4{font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;opacity:.55;margin-bottom:6px}
+.sk-road{width:100%;max-width:340px;overflow:visible}
+.sk-road path{fill:none;stroke-linecap:round}
+.sk-road .sk-base{stroke:#ffffff12;stroke-width:10}.sk-road .sk-flow{stroke:#e6c15a55;stroke-width:2;stroke-dasharray:3 12;animation:skFlow .9s linear infinite}
+.sk-road .sk-done{stroke:url(#skG);stroke-width:5;stroke-dasharray:1;animation:skRing2 1.5s .3s ease both}
+.sk-node{animation:skIn .4s calc(.15s + var(--i)*45ms) both;color:#f3efe2}
+.sk-node circle{fill:#12251c;stroke:#ffffff2e;stroke-width:1.5}.sk-node text{fill:#f3efe2aa;font:600 12px var(--font);text-anchor:middle}
+.sk-node.on{color:#1b1405}.sk-node.on circle{fill:url(#skG);stroke:#fff6}
+.sk-node.gift circle{stroke:var(--g);stroke-width:2.5}.sk-node.gift:not(.on){color:var(--g)}
+.sk-node.next circle{stroke:var(--g);stroke-width:2.5;animation:skPulse 1.4s ease-in-out infinite}
+.sk-note{font-size:12px;opacity:.55;line-height:1.6;margin-top:8px}
+@keyframes skUp{from{transform:translateY(100%)}}
+@keyframes skIn{from{opacity:0;translate:0 12px}}
+@keyframes skRing{from{stroke-dasharray:0 100}}
+@keyframes skRing2{from{stroke-dashoffset:1}}
+@keyframes skFlow{to{stroke-dashoffset:-15}}
+@keyframes skPulse{50%{stroke-width:9;stroke-opacity:.3}}
+@media (prefers-reduced-motion:reduce){.sk,.sk *{animation:none!important}}

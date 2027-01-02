@@ -114,6 +114,16 @@ public class Push {
     return Map.of("sent", ok, "failed", jobs.size() - ok, "error", error.length() > 150 ? error.substring(0, 150) : error);
   }
 
+  void deliver(PushSub s, String title, String body) throws Exception {
+    String[] keys = keys();
+    String json = "{\"title\":" + quote(title) + ",\"body\":" + quote(body) + "}";
+    http.sendAsync(HttpRequest.newBuilder(URI.create(s.endpoint)).timeout(Duration.ofSeconds(15))
+        .header("Authorization", WebPush.vapid(s.endpoint, keys[0], keys[1], "mailto:dineqbit@gmail.com"))
+        .header("Content-Encoding", "aes128gcm").header("TTL", "86400")
+        .POST(HttpRequest.BodyPublishers.ofByteArray(WebPush.encrypt(json.getBytes(StandardCharsets.UTF_8), s.p256dh, s.auth)))
+        .build(), HttpResponse.BodyHandlers.discarding());
+  }
+
   // Only the browser makers' push services: the server never calls any other address a client supplies.
   private static boolean allowed(String endpoint) {
     try {

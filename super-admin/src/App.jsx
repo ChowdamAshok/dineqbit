@@ -17,7 +17,7 @@ const PAGES = { overview: Overview, restaurants: Restaurants, subscriptions: Sub
 function Login({ onAuth }) {
   const [f, setF] = useState({ email: '', password: '' }), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [forgot, setForgot] = useState(false);
   const submit = async (e) => { e.preventDefault(); setBusy(true); setErr(''); try { onAuth(await call('/api/staff/login', { method: 'POST', body: JSON.stringify({ ...f, panel: 'super' }) })); } catch (x) { setErr(x.message); } setBusy(false); };
-  return <div className="login-wrap"><form onSubmit={submit}><div className="brand" style={{ padding: 0 }}><div className="mark">D</div><div><b style={{ color: 'var(--ink)' }}>DineQbit Platform</b><small>Owner console</small></div></div>
+  return <div className="login-wrap"><form onSubmit={submit}><div className="brand" style={{ padding: 0 }}><img className="mark" src="/logo-mark.png" alt="DineQbit" /><div><b style={{ color: 'var(--ink)' }}>DineQbit Platform</b><small>Owner console</small></div></div>
     <Field label="Email"><input className="input" type="email" autoComplete="username" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} required /></Field><Field label="Password"><PasswordInput value={f.password} onChange={e => setF({ ...f, password: e.target.value })} required /></Field><button type="button" className="linkbtn" style={{ alignSelf: 'flex-end', marginTop: -8 }} onClick={() => setForgot(true)}>Forgot password?</button>
     {err && <p className="err-text">{err}</p>}<button className="btn primary lg block" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button></form>{forgot && <ForgotModal scope="staff" initialEmail={f.email} onClose={() => setForgot(false)} />}<Toaster /></div>;
 }
@@ -36,7 +36,7 @@ export default function App() {
   const c = { A, list, reload: load, ov, base, setBase: (v) => { setBaseS(v); localStorage.setItem('dq_base', v); }, go, sel, setSel, tt: toast, user };
   const Page = PAGES[page], title = NAV.flatMap(([, l]) => l).find(([k]) => k === page)?.[1];
   return <div className="app"><div className={'scrim' + (nav ? ' open' : '')} onClick={() => setNav(false)} />
-    <aside className={'side' + (nav ? ' open' : '')}><div className="brand"><div className="mark">D</div><div><b>DineQbit</b><small>Platform owner</small></div></div>
+    <aside className={'side' + (nav ? ' open' : '')}><div className="brand"><img className="mark" src="/logo-mark.png" alt="DineQbit" /><div><b>DineQbit</b><small>Platform owner</small></div></div>
       {NAV.map(([g, items]) => <div key={g}><div className="ngl">{g}</div>{items.map(([k, l, I]) => <button key={k} className={'nv' + (k === page ? ' on' : '')} onClick={() => go(k)}><I className="ico" />{l}{k === 'tickets' && ov?.openTickets > 0 && <b className="nb">{ov.openTickets}</b>}</button>)}</div>)}
       <div className="who"><b>Platform owner</b><small>{user.email}</small><button className="btn sm block" onClick={logout}><LogOut className="ico sm" />Sign out</button></div></aside>
     <main className="main"><div className="top"><button className="btn ghost icon burger" onClick={() => setNav(true)} aria-label="Menu"><MenuIcon className="ico" /></button><div className="grow">{title}</div><button className="btn icon ghost" onClick={flipTheme} aria-label="Theme">{theme === 'dark' ? <Sun className="ico" /> : <Moon className="ico" />}</button></div>

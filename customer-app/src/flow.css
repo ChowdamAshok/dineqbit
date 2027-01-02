@@ -1,16 +1,16 @@
 .px{position:fixed;inset:0;z-index:500;display:grid;place-items:center;overflow:hidden}
-.px-bg{position:absolute;inset:0;background:var(--fc);animation:pxIn .38s cubic-bezier(.6,0,.3,1) both}
+.px-bg{position:absolute;inset:0;background:var(--fc);animation:pxIn .24s cubic-bezier(.6,0,.3,1) both}
 .px-scene{position:relative;width:200px;height:200px;color:#fff}
-.px-dome{position:absolute;left:0;bottom:30px;width:200px;fill:#e9ecef;filter:drop-shadow(0 14px 14px #0005);transform-origin:8% 100%;animation:pxDrop .38s cubic-bezier(.3,1.5,.5,1) both}
+.px-dome{position:absolute;left:0;bottom:30px;width:200px;fill:#e9ecef;filter:drop-shadow(0 14px 14px #0005);transform-origin:8% 100%;animation:pxDrop .24s cubic-bezier(.3,1.5,.5,1) both}
 .px-dome .shine{fill:none;stroke:#fff;stroke-width:8;stroke-linecap:round}
 .px-dish{position:absolute;inset:auto 0 0;height:130px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;opacity:0}
 .px-dish svg{width:52px;height:52px}.px-dish b{font:700 20px var(--display)}
 .px-steam{position:absolute;left:62px;top:50px;display:flex;gap:28px}
 .px-steam i{width:6px;height:36px;border-radius:9px;background:#fff;filter:blur(3px);opacity:0}
-.px-reveal .px-bg{animation:pxOut .34s .12s cubic-bezier(.6,0,.3,1) both}
-.px-reveal .px-dome{animation:pxLift .34s cubic-bezier(.4,0,.2,1) both}
-.px-reveal .px-dish{animation:pxShow .44s ease both}
-.px-reveal .px-steam i{animation:pxSteam .44s ease-out both}
+.px-reveal .px-bg{animation:pxOut .22s .05s cubic-bezier(.6,0,.3,1) both}
+.px-reveal .px-dome{animation:pxLift .22s cubic-bezier(.4,0,.2,1) both}
+.px-reveal .px-dish{animation:pxShow .28s ease both}
+.px-reveal .px-steam i{animation:pxSteam .28s ease-out both}
 @keyframes pxIn{from{clip-path:circle(0 at 50% 100%)}to{clip-path:circle(150% at 50% 100%)}}
 @keyframes pxOut{from{clip-path:circle(150% at 50% 0)}to{clip-path:circle(0 at 50% 0)}}
 @keyframes pxDrop{from{transform:translateY(-70vh)}}

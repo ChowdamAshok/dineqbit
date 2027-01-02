@@ -86,7 +86,7 @@ export default function App() {
   const RQ = { WAITER: 'Waiter', STAFF: 'Staff', WATER: 'Water', BILL: 'Bill' };
   return <div className="app">
     <div className={'scrim' + (nav ? ' open' : '')} onClick={() => setNav(false)} />
-    <aside className={'side' + (nav ? ' open' : '')}><div className="brand"><div className="mark">D</div><div><b>DineQbit</b><small>{rest.name || 'Restaurant'}</small></div></div>
+    <aside className={'side' + (nav ? ' open' : '')}><div className="brand"><img className="mark" src="/logo-mark.png" alt="DineQbit" /><div><b>DineQbit</b><small>{rest.name || 'Restaurant'}</small></div></div>
       {NAV.map(([g, items]) => <div key={g}><div className="ngl">{g}</div>{items.map(([k, label, I, f]) => <button key={k} className={'nv' + (k === page ? ' on' : '')} onClick={() => go(k)}><I className="ico" />{label}{f && !has(f) ? <Lock className="lk" /> : (k === 'orders' && newN > 0 ? <b className="nb">{newN}</b> : badges[k] > 0 ? <b className="nb">{badges[k]}</b> : null)}</button>)}</div>)}
       <div className="ngl">Kitchen</div><button className="nv" onClick={() => go('kds')}><ChefHat className="ico" />Kitchen display</button>
       <div className="planbox" style={{ marginTop: 18 }}><div className="row between"><b>{feat?.planName || '…'}</b>{feat && <span className={'badge ' + (feat.status === 'EXPIRED' ? 'err' : feat.status === 'EXPIRING' ? 'warn' : 'brand')}>{feat.status === 'FREE' ? 'Free' : feat.status === 'EXPIRED' ? 'Expired' : feat.status === 'EXPIRING' ? feat.daysLeft + 'd left' : 'Active'}</span>}</div>

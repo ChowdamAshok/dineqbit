@@ -1,0 +1,24 @@
+.welcome.di{background:radial-gradient(circle at 50% 40%,#fff 45%,#eef6e8);color:#24492f;gap:10px}
+.di-art{width:min(360px,88vw);overflow:visible}
+.di-art g,.di-art image{transform-box:fill-box;transform-origin:center}
+.di-art svg{overflow:hidden}
+.di-base{animation:diWipe .8s cubic-bezier(.6,0,.2,1) both}
+.di-px{animation:diPx .8s calc(.35s + var(--i)*60ms) cubic-bezier(.15,.85,.3,1.15) both,diFloat 1.4s calc(1.5s + var(--i)*80ms) ease-in-out infinite alternate}
+.di-plate{animation:diRise .4s .4s both}
+.di-food{animation:diToss .9s .6s both,diHide .12s 1.75s forwards}
+.di-lid{animation:diLid .65s 1.3s cubic-bezier(.35,0,.25,1.25) both}
+.di-steam{animation:diSteam .7s 1.9s ease-out both}
+.di-letter{animation:diRise .5s calc(1.15s + var(--i)*65ms) cubic-bezier(.2,.9,.3,1.35) both}
+.di-sub{font-weight:600;letter-spacing:.04em;animation:diRise .5s 1.8s both}
+.di-bar{width:150px;height:3px;border-radius:9px;background:#24492f1a;overflow:hidden}
+.di-bar i{display:block;height:100%;background:linear-gradient(90deg,#2b8a3e,#c8ea2a);animation:diLoad 2.6s ease-in-out both}
+@keyframes diWipe{from{clip-path:inset(0 0 100% 0);opacity:0}to{clip-path:inset(0)}}
+@keyframes diPx{from{opacity:0;transform:translate(var(--x),var(--y)) scale(.2) rotate(120deg)}}
+@keyframes diFloat{to{translate:-9px -4px}}
+@keyframes diRise{from{opacity:0;transform:translateY(34px)}}
+@keyframes diToss{0%{opacity:0;transform:translateY(-130px)}45%{opacity:1;transform:translateY(0)}68%{transform:translateY(-30px) rotate(6deg)}100%{transform:none}}
+@keyframes diHide{to{opacity:0}}
+@keyframes diLid{from{opacity:0;transform:translate(60px,-150px) rotate(28deg)}35%{opacity:1}}
+@keyframes diSteam{from{opacity:0;transform:translateY(40px) scaleY(.4)}}
+@keyframes diLoad{from{width:0}to{width:100%}}
+@media (prefers-reduced-motion:reduce){.di *{animation:none!important}.di-food{display:none}}

@@ -44,11 +44,11 @@ public class App {
   @Embeddable public static class Line { public Long menuItemId; public String name; public double price; public int qty; public String note, itemStatus; public Integer lid; }
   @Entity @Table(name = "orders") public static class Ord { @Id @GeneratedValue public Long id; public Long restaurantId;
     public int tableNo; public String status = "NEW"; public double total; public boolean paid; public Long customerId; public Integer coinsEarned; public Integer coinsUsed; public Double discount;
-    public Instant createdAt = Instant.now(); public Instant readyAt, updatedAt = Instant.now(); public String payMethod, payRef, note, cancelReason, cancelledBy, couponCode; public Instant preparingAt; public Double couponDiscount; public Boolean stampGiven; @Transient public Long freeItemId;
+    public Instant createdAt = Instant.now(); public Instant readyAt, updatedAt = Instant.now(); public Boolean birthdayGift; public String payMethod, payRef, note, cancelReason, cancelledBy, couponCode; public Instant preparingAt; public Double couponDiscount; public Boolean stampGiven; @Transient public Long freeItemId;
     @Column(unique = true) public String clientRef;
     @org.hibernate.annotations.BatchSize(size = 100) @ElementCollection(fetch = FetchType.EAGER) public List<Line> items = new ArrayList<>(); }
   @Entity @Table(name = "customers") public static class Customer { @Id @GeneratedValue public Long id; public Long restaurantId; public String email;
-    public String name, pwHash, token; public int coins; public Long lastGameMs = 0L; public String phone; public Integer stamps, freeStarters; public String lastStampDay; public Instant createdAt = Instant.now(), consentAt, deletedAt; }
+    public String name, pwHash, token; public int coins; public Long lastGameMs = 0L; public String birthday, birthdaySetOn; public Integer birthdayUsed, streakRound; public String phone; public Integer stamps, freeStarters; public String lastStampDay; public Instant createdAt = Instant.now(), consentAt, deletedAt; }
   @Entity @Table(name = "staff_users") public static class StaffUser { @Id @GeneratedValue public Long id; @Column(unique = true) public String email;
     public String name, role, pwHash; public Long restaurantId; public Instant createdAt = Instant.now(), pwChangedAt; }
   @Entity(name = "Feedback") @Table(name = "feedback") public static class Feedback { @Id @GeneratedValue public Long id; public Long restaurantId, orderId, menuItemId, customerId;
@@ -159,6 +159,12 @@ public class App {
           if (t.qty > 1) { Line f = new Line(); f.menuItemId = t.menuItemId; f.name = t.name + " (free reward)"; f.price = 0; f.qty = 1; f.note = t.note; f.itemStatus = "PENDING"; t.qty--; built.add(built.indexOf(t) + 1, f); }
           else { t.price = 0; t.name = t.name + " (free reward)"; }
           cu.freeStarters--; }
+        if (cu != null && plans.has(r.id, "loyalty") && Rewards.birthdayToday(cu)) { // one biryani on the house: the lowest priced one in the order
+          Line t = null; for (Line x : built) { MenuItem m = menuIds.get(x.menuItemId); if (x.price > 0 && (m.name + " " + m.category).toLowerCase().matches(".*bir[iy]+ani.*") && (t == null || x.price < t.price)) t = x; }
+          if (t != null) {
+            if (t.qty > 1) { Line f = new Line(); f.menuItemId = t.menuItemId; f.name = t.name + " (birthday gift)"; f.price = 0; f.qty = 1; f.note = t.note; f.itemStatus = "PENDING"; t.qty--; built.add(built.indexOf(t) + 1, f); }
+            else { t.price = 0; t.name = t.name + " (birthday gift)"; }
+            cu.birthdayUsed = Rewards.today().getYear(); o.birthdayGift = true; } }
         int n = 1; double sub = 0; for (Line x : built) { x.lid = n++; sub += x.price * x.qty; }
         double total = sub + Math.round(sub * 0.05); // 5% GST on the food
         M.Coupon cp = null;
@@ -208,10 +214,10 @@ public class App {
     void awardStamp(Ord o) { synchronized (lock) {
       if (o.customerId == null || Boolean.TRUE.equals(o.stampGiven)) return; Restaurant r = restById(o.restaurantId); int goal = r.loyaltyGoal == null ? 6 : r.loyaltyGoal;
       if (goal <= 0 || !plans.has(r.id, "loyalty")) return; Customer c = custs.findById(o.customerId).orElse(null); if (c == null) return;
-      String today = java.time.LocalDate.now().toString(); if (today.equals(c.lastStampDay)) return;
-      boolean kept = java.time.LocalDate.now().minusDays(1).toString().equals(c.lastStampDay); c.lastStampDay = today;
-      int st = (kept && c.stamps != null ? c.stamps : 0) + 1; if (st >= goal) { st -= goal; c.freeStarters = (c.freeStarters == null ? 0 : c.freeStarters) + 1; } c.stamps = st; custs.save(c); o.stampGiven = true; } }
+      String today = Rewards.today().toString(); if (today.equals(c.lastStampDay)) return;
+      int st = Rewards.stamps(c) + 1; c.lastStampDay = today; if (st >= goal) { st -= goal; c.streakRound = c.streakRound != null && c.streakRound == 1 ? 0 : 1; c.freeStarters = (c.freeStarters == null ? 0 : c.freeStarters) + 1; } c.stamps = st; custs.save(c); o.stampGiven = true; } }
     void cancelEffects(Ord o) { synchronized (lock) {
+      if (Boolean.TRUE.equals(o.birthdayGift) && o.customerId != null) custs.findById(o.customerId).ifPresent(c -> { c.birthdayUsed = null; custs.save(c); });
       if (o.couponCode != null) { M.Coupon c = couponRepo.findByRestaurantIdAndCodeIgnoreCase(o.restaurantId, o.couponCode); if (c != null && c.usedCount != null && c.usedCount > 0) { c.usedCount--; couponRepo.save(c); } }
       if (o.customerId != null) { Customer c = custs.findById(o.customerId).orElse(null); if (c != null) { c.coins = Math.max(0, c.coins + (o.coinsUsed == null ? 0 : o.coinsUsed) - (o.coinsEarned == null ? 0 : o.coinsEarned)); custs.save(c); } }
       if (o.paid && o.total > 0 && plans.has(o.restaurantId, "refunds")) { M.Refund rf = new M.Refund(); rf.restaurantId = o.restaurantId; rf.orderId = o.id; rf.amount = o.total; rf.reason = "Order cancelled"; rf.requestedBy = "SYSTEM"; refundRepo.save(rf); } } }
@@ -275,7 +281,7 @@ public class App {
 
     // ---------- customers (accounts and coins are separate for every restaurant) ----------
     Map<String,Object> view(Customer c) { Restaurant r = restById(c.restaurantId); Map<String,Object> m = new LinkedHashMap<>(); m.put("name", c.name); m.put("email", c.email); m.put("coins", c.coins); m.put("token", c.token); m.put("phone", c.phone == null ? "" : c.phone);
-      m.put("stamps", c.stamps == null || c.lastStampDay == null || c.lastStampDay.compareTo(java.time.LocalDate.now().minusDays(1).toString()) < 0 ? 0 : c.stamps); m.put("freeStarters", c.freeStarters == null ? 0 : c.freeStarters); m.put("goal", plans.has(r.id, "loyalty") ? (r.loyaltyGoal == null ? 6 : r.loyaltyGoal) : 0); return m; }
+      m.put("stamps", Rewards.stamps(c)); m.put("round", c.streakRound == null ? 0 : c.streakRound); m.put("birthday", c.birthday == null ? "" : c.birthday); m.put("birthdayToday", Rewards.birthdayToday(c)); m.put("freeStarters", c.freeStarters == null ? 0 : c.freeStarters); m.put("goal", plans.has(r.id, "loyalty") ? (r.loyaltyGoal == null ? 6 : r.loyaltyGoal) : 0); return m; }
     @PostMapping("/customers/signup") Map<String,Object> signup(@RequestBody Map<String,String> b) {
       Restaurant r = rest(); String em = b.getOrDefault("email", "").trim().toLowerCase(), pw = b.getOrDefault("password", "");
       if (!em.contains("@") || pw.length() < 8) throw bad("Enter a valid email and a password of 8+ characters");
@@ -289,10 +295,14 @@ public class App {
       List<Long> ids = orders.findByCustomerId(c.id).stream().map(o -> o.id).toList();
       if (!ids.isEmpty()) { var mine = fbs.findByOrderIdIn(ids); mine.forEach(f -> f.customerName = "Guest"); fbs.saveAll(mine); }
       c.name = "Deleted user"; c.email = "deleted-" + c.id + "@deleted.invalid"; c.phone = null; c.token = null; c.coins = 0;
-      c.pwHash = enc.encode(UUID.randomUUID().toString()); c.deletedAt = Instant.now(); custs.save(c); return Map.of("ok", true); }
+      c.birthday = null; c.pwHash = enc.encode(UUID.randomUUID().toString()); c.deletedAt = Instant.now(); custs.save(c); return Map.of("ok", true); }
     @PutMapping("/customers/me") Map<String,Object> updateMe(@RequestHeader(value="X-Customer-Token",required=false) String t, @RequestBody Map<String,String> b) {
       Customer c = who(t); String nm = clean(b.get("name"), 60); if (nm == null) throw bad("Please enter your name"); c.name = nm;
       if (b.containsKey("phone")) { String ph = b.get("phone") == null ? "" : b.get("phone").replaceAll("[^0-9+]", ""); if (!ph.isEmpty() && (ph.length() < 7 || ph.length() > 15)) throw bad("Enter a valid phone number"); c.phone = ph.isEmpty() ? null : ph; }
+      if (c.birthday == null && b.get("birthday") != null && !b.get("birthday").isBlank()) { // can be set only once
+        java.time.LocalDate d; try { d = java.time.LocalDate.parse(b.get("birthday")); } catch (Exception e) { throw bad("Enter a valid birth date"); }
+        if (d.isAfter(Rewards.today()) || d.getYear() < 1900) throw bad("Enter a valid birth date");
+        c.birthday = d.toString(); c.birthdaySetOn = Rewards.today().toString(); }
       return view(custs.save(c)); }
     @PostMapping("/customers/me/password") Map<String,Object> changeMyPassword(@RequestHeader(value="X-Customer-Token",required=false) String t, @RequestBody Map<String,String> b) {
       Customer c = who(t); String lk = "cp|" + c.id; pf.checkLock(lk); String pw = b.getOrDefault("password", "");

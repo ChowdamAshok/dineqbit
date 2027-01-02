@@ -1,12 +1,13 @@
 import Legal from './legal';
 import History from './history';
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
 import { Search, X, Plus, Minus, ShoppingBag, UtensilsCrossed, ScanLine, ReceiptText, Gamepad2, Moon, Sun, User, Clock, Leaf, Flame, Tag, Gift, ChevronLeft, Trash2, Smartphone, Banknote, BellRing, Droplets, ChefHat, Download, PenLine, BookOpen, List as ListIcon, Timer, Ticket, Coins, LogOut, ArrowRight, Users, ShieldCheck } from 'lucide-react';
 import { call, money } from './api';
 import { TK, auth, ss, newRef, fmtMMSS, safeUrl, dq, eff, isStarter, emoji, NOTE_CHIPS } from './session';
 import { Toaster, ConfirmHost, confirmBox, toast, useTheme, Empty, Skeleton, PasswordInput, ForgotModal } from './ui';
 import { ScanPanel, ScanGate } from './scan';
-import { G2048, Sudoku, Snake, Ludo } from './games';
+const pick = (k) => lazy(() => import('./games').then(m => ({ default: m[k] })));
+const G2048 = pick('G2048'), Sudoku = pick('Sudoku'), Snake = pick('Snake'), Ludo = pick('Ludo');
 import BookView from './book';
 import PlateView from './plate';
 import { toss, tearOff } from './fx';
@@ -14,7 +15,8 @@ import { Invites } from './online';
 import Flow, { FLOW } from './flow';
 import { receipt } from './receipt';
 import Notify, { NotifyPrompt } from './notify';
-import { Pic, VegDot, Stars, useFly, useLive, UpiQR, Welcome, Maintenance, NoteEditor, Loyalty, FeedbackBox, Reserve, Profile } from './parts';
+import Intro from './intro';
+import { Pic, VegDot, Stars, useFly, useLive, UpiQR, Maintenance, NoteEditor, Loyalty, FeedbackBox, Reserve, Profile } from './parts';
 
 const RES = (() => { const q = new URLSearchParams(location.search); const r = (q.get('r') || '').toUpperCase(); return q.get('reserve') && /^[A-Z0-9]{4,12}$/.test(r) ? r : ''; })();
 if (RES) sessionStorage.setItem('dq_rest', RES);
@@ -31,7 +33,7 @@ const keep = (k, v) => { try { localStorage.setItem(cacheKey(k), JSON.stringify(
 
 export default function App() {
   const [screen, setScreen] = useState(() => ss('dq_screen') === 'track' ? 'track' : 'menu'), [menu, setMenu] = useState(() => cached('menu', [])), [cart, setCart] = useState({}), [notes, setNotes] = useState({}), [orderNote, setOrderNote] = useState(''), [noteOpen, setNoteOpen] = useState({});
-  const [cat, setCat] = useState('All'), [q, setQ] = useState(''), [vegOnly, setVegOnly] = useState(false), [sort, setSort] = useState('rec'), [view, setView] = useState('list');
+  const [cat, setCat] = useState('All'), [q, setQ] = useState(''), [diet, setDiet] = useState('all'), [sort, setSort] = useState('rec'), [view, setView] = useState('list');
   const [item, setItem] = useState(null), [qty, setQty] = useState(1), [itemNote, setItemNote] = useState(''), [order, setOrder] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [pay, setPay] = useState('upi');
   const [user, setUser] = useState(null), [end, setEnd] = useState(+ss('dq_end') || 0), [now, setNow] = useState(Date.now()), [ref, setRef] = useState(newRef);
   const [form, setForm] = useState({ mode: 'login', name: '', email: '', password: '' }), [tab, setTab] = useState('Games'), [board, setBoard] = useState([]), [game, setGame] = useState(null), [gk, setGk] = useState(0), [gmode, setGmode] = useState('');
@@ -50,14 +52,14 @@ export default function App() {
     setErr(''); if (s === screenRef.current) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; } if (txBusy.current) return;
     if (instant || s === 'item' || (screenRef.current === 'item' && s === 'menu') || matchMedia('(prefers-reduced-motion: reduce)').matches) { setScreen(s); window.scrollTo({ top: 0 }); return; }
     txBusy.current = true; setTx({ phase: 'cover', ...(FLOW[s] || FLOW.menu) });
-    setTimeout(() => { setScreen(s); window.scrollTo({ top: 0 }); setTx(t => t && { ...t, phase: 'reveal' }); }, 390);
+    setTimeout(() => { setScreen(s); window.scrollTo({ top: 0 }); setTx(t => t && { ...t, phase: 'reveal' }); }, 250);
     setTimeout(() => { setTx(null); txBusy.current = false; }, 830); };
 
   useEffect(() => { const h = (e) => setMaint(e.detail || ' '); window.addEventListener('dq-maint', h); return () => window.removeEventListener('dq-maint', h); }, []);
   useEffect(() => { if (RES) return; call('/api/menu').then(m => { keep('menu', m); setMenu(m); setLoaded(true); }).catch(e => { setErr('Cannot reach the server: ' + e.message); setLoaded(true); }); }, []);
   useEffect(() => { if (RES) return; call('/api/tables').then(r => setTcount(r.count)).catch(() => {}); call('/api/config').then(c => { keep('cfg', c); setCfg(c); document.title = c.name || 'DineQbit'; if (!c.upi) setPay('cash'); }).catch(e => { setPay('cash'); if (/restaurant/i.test(e.message)) { sessionStorage.removeItem('dq_rest'); sessionStorage.removeItem('dq_table'); setTableS(''); } }); }, []);
   useEffect(() => { if (RES) return; const t = localStorage.getItem(TK()); if (t) call('/api/customers/me', auth()).then(setUser).catch(() => localStorage.removeItem(TK())); }, []);
-  useEffect(() => { const t = setTimeout(() => setMin(true), 700); return () => clearTimeout(t); }, []);
+  useEffect(() => { const t = setTimeout(() => setMin(true), 2700); return () => clearTimeout(t); }, []);
   useEffect(() => { if (minDone) { const t = setTimeout(() => { sessionStorage.setItem('dq_welcomed', '1'); setGone(true); }, 250); return () => clearTimeout(t); } }, [minDone]);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), end ? 1000 : 20000); return () => clearInterval(t); }, [end]);
   useEffect(() => { if (end && left === 0) setScreen('expired'); }, [end, left]);
@@ -88,13 +90,14 @@ export default function App() {
 
   /* ---------- derived menu + cart ---------- */
   const qq = q.trim().toLowerCase();
-  const matches = (m) => (!vegOnly || m.veg === true) && (!qq || m.name.toLowerCase().includes(qq) || (m.category || '').toLowerCase().includes(qq) || (m.description || '').toLowerCase().includes(qq));
-  const cats = useMemo(() => { const c = {}; menu.filter(matches).forEach(m => c[m.category] = (c[m.category] || 0) + 1); return c; }, [menu, qq, vegOnly]);
-  const shown = useMemo(() => { const l = menu.filter(m => (cat === 'All' || m.category === cat) && matches(m)); const by = { 'price-asc': (a, b) => eff(a) - eff(b), 'price-desc': (a, b) => eff(b) - eff(a), rating: (a, b) => (fb[b.id]?.avg || 0) - (fb[a.id]?.avg || 0), quick: (a, b) => (a.prepMinutes || 999) - (b.prepMinutes || 999) }[sort]; return by ? [...l].sort(by) : l; }, [menu, cat, qq, vegOnly, sort, fb]);
+  const matches = (m) => (diet === 'all' || m.veg === (diet === 'veg')) && (!qq || m.name.toLowerCase().includes(qq) || (m.category || '').toLowerCase().includes(qq) || (m.description || '').toLowerCase().includes(qq));
+  const cats = useMemo(() => { const c = {}; menu.filter(matches).forEach(m => c[m.category] = (c[m.category] || 0) + 1); return c; }, [menu, qq, diet]);
+  const shown = useMemo(() => { const l = menu.filter(m => (cat === 'All' || m.category === cat) && matches(m)); const by = { 'price-asc': (a, b) => eff(a) - eff(b), 'price-desc': (a, b) => eff(b) - eff(a), rating: (a, b) => (fb[b.id]?.avg || 0) - (fb[a.id]?.avg || 0), quick: (a, b) => (a.prepMinutes || 999) - (b.prepMinutes || 999) }[sort]; return by ? [...l].sort(by) : l; }, [menu, cat, qq, diet !== 'all', sort, fb]);
   const hasVeg = menu.some(m => m.veg != null);
   const lines = menu.filter(m => cart[m.id]), count = Object.values(cart).reduce((a, b) => a + b, 0);
   const starters = lines.filter(isStarter), freeLine = freeId && cart[freeId] ? menu.find(m => m.id === freeId) : null, freeDisc = freeLine ? eff(freeLine) : 0;
-  const sub = lines.reduce((s, m) => s + eff(m) * cart[m.id], 0) - freeDisc, gst = Math.round(sub * .05), cdisc = coupon ? Math.min(coupon.discount, sub) : 0, total = Math.max(0, sub + gst - cdisc);
+  const cake = user?.birthdayToday ? lines.filter(m => /bir[iy]+ani/i.test(m.name + ' ' + m.category) && m.id !== freeLine?.id).sort((a, b) => eff(a) - eff(b))[0] : null, cakeDisc = cake ? eff(cake) : 0;
+  const sub = lines.reduce((s, m) => s + eff(m) * cart[m.id], 0) - freeDisc - cakeDisc, gst = Math.round(sub * .05), cdisc = coupon ? Math.min(coupon.discount, sub) : 0, total = Math.max(0, sub + gst - cdisc);
     const maxC = 0, cuse = 0;
   useEffect(() => { if (freeId && !cart[freeId]) setFreeId(null); }, [cart, freeId]);
   useEffect(() => { // keep the coupon honest when the cart changes
@@ -129,7 +132,7 @@ export default function App() {
   const open = (m) => { setItem(m); setQty(cart[m.id] || 1); setItemNote(notes[m.id] || ''); go('item'); };
   const Err = () => err ? <p className="err-text" style={{ margin: '8px 0' }}>{err}</p> : null;
   const Back = ({ to = 'menu', label = 'Back' }) => <button className="back" onClick={() => go(to)}><ChevronLeft className="ico" />{label}</button>;
-  const ov = !gone && <Welcome name={cfg.name} table={table} done={minDone} />;
+  const ov = !gone && <Intro name={cfg.name} table={table} done={minDone} />;
   const agoT = (t) => { const m = Math.max(0, Math.floor((now - new Date(t)) / 60000)); return m < 1 ? 'just now' : m + ' min ago'; };
   const rateBlock = (m) => { const f = fb[m.id]; if (!f || !f.count) return null; return <div className="rate"><Stars v={f.avg} /><b>{f.avg}</b><span className="muted">({f.count})</span></div>; };
   const meta = (m) => <div className="dmeta">{m.prepMinutes > 0 && <span><Timer className="ico sm" />{m.prepMinutes} min</span>}{rateBlock(m)}</div>;
@@ -236,23 +239,23 @@ export default function App() {
     {goal > 0 && <Loyalty user={user} goal={user?.goal ?? goal} onLogin={() => go('login')} />}
     {promos.length > 0 && <div className="promos">{promos.map(p => { const L = safeUrl(p.linkUrl), I = safeUrl(p.imageUrl), T = L ? 'a' : 'div'; return <T key={p.id} className="promo" {...(L ? { href: L, target: '_blank', rel: 'noreferrer noopener' } : {})}>{I && <img src={I} alt="" />}<div><b>{p.title}</b><small>{p.message}</small></div><span className="ad">Offer</span></T>; })}</div>}
     <div className="filters"><div className="fr"><div className="searchbox grow"><Search className="ico" /><input className="input" placeholder="Search dishes, categories…" value={q} onChange={e => setQ(e.target.value)} aria-label="Search food" />{q && <button className="btn ghost icon sm" style={{ position: 'absolute', right: 5, top: 5 }} onClick={() => setQ('')} aria-label="Clear search"><X className="ico sm" /></button>}</div>
-      {hasVeg && <button className={'vtog' + (vegOnly ? ' on' : '')} onClick={() => setVegOnly(!vegOnly)} aria-pressed={vegOnly}><Leaf className="ico sm" />Veg</button>}</div>
+      {hasVeg && <select className={'vtog diet ' + diet} value={diet} onChange={e => setDiet(e.target.value)} aria-label="Veg or non-veg"><option value="all">All</option><option value="veg">🟢 Veg</option><option value="nonveg">🔴 Non-veg</option></select>}</div>
       <div className="chips"><button className={'chip' + (cat === 'All' ? ' on' : '')} onClick={() => setCat('All')}>All <small>{Object.values(cats).reduce((a, b) => a + b, 0)}</small></button>{Object.keys(cats).map(c => <button key={c} className={'chip' + (c === cat ? ' on' : '')} onClick={() => setCat(c)}>{c} <small>{cats[c]}</small></button>)}</div>
       <div className="fr"><select className="select sm grow" style={{ maxWidth: 'none', height: 38 }} value={sort} onChange={e => setSort(e.target.value)} aria-label="Sort dishes">{SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
         <div className="seg" style={{ flex: 'none' }}>{[['list', ListIcon, 'List view'], ['book', BookOpen, 'Book view']].map(([k, I, t]) => <button key={k} className={view === k ? 'on' : ''} style={{ width: 42 }} onClick={() => setView(k)} aria-label={t} title={t}><I className="ico sm" /></button>)}</div></div></div>
     <Err />{!loaded && <div className="dishes">{[0, 1, 2, 3].map(i => <Skeleton key={i} h={108} style={{ borderRadius: 16 }} />)}</div>}
-    {loaded && !shown.length && !err && <Empty icon={Search} title="No dishes found" hint="Try another word, or clear the filters."><button className="btn" onClick={() => { setQ(''); setCat('All'); setVegOnly(false); }}>Clear filters</button></Empty>}
+    {loaded && !shown.length && !err && <Empty icon={Search} title="No dishes found" hint="Try another word, or clear the filters."><button className="btn" onClick={() => { setQ(''); setCat('All'); setDiet('all'); }}>Clear filters</button></Empty>}
     {view === 'book' && shown.length > 0 ? <BookView items={shown} cfg={cfg} fb={fb} Stepper={Stepper} open={open} count={count} onCart={() => go('cart')} /> : <div className={'dishes' + (view === 'grid' ? ' grid' : '')}>{shown.map((m, ix) => <div key={m.id} className="dish rise" style={{ '--i': Math.min(ix, 10), opacity: m.available ? 1 : .55 }} onClick={() => open(m)}><Pic m={m} s={view === 'grid' ? 140 : 88} />
       <div className="dinfo"><h4><VegDot veg={m.veg} />{m.name}{m.offerPercent > 0 && <span className="offtag">{m.offerPercent}% off</span>}</h4>{view !== 'grid' && m.description && <p className="ddesc">{m.description}</p>}{meta(m)}
         <div className="dbot"><span className="price">{m.offerPercent > 0 && <s>{money(m.price)}</s>}{money(eff(m))}</span><Stepper m={m} /></div></div></div>)}</div>}</div>;
 
   const nav = [['menu', UtensilsCrossed, 'Menu'], ['cart', ShoppingBag, 'Cart'], ['scan', ScanLine, 'Scan'], ['track', ReceiptText, 'Orders'], ['games', Gamepad2, 'Play']];
   return <>{ov}{gone && <NotifyPrompt />}<div className="shell">
-    {screen !== 'item' && <div className="top"><span className="logo">DineQbit<small style={{ display: 'block', fontSize: 12, opacity: .75 }}>{cfg.name}</small></span><span className="row" style={{ gap: 6 }}>
+    {screen !== 'item' && <div className="top"><span className="logo"><img src="/logo-mark.png" alt="" width="34" height="34" style={{ float: 'left', marginRight: 8, borderRadius: 8 }} />DineQbit<small style={{ display: 'block', fontSize: 12, opacity: .75 }}>{cfg.name}</small></span><span className="row" style={{ gap: 6 }}>
       <button className="pill icon" aria-label="Toggle dark mode" onClick={flipTheme}>{theme === 'dark' ? <Sun className="ico sm" /> : <Moon className="ico sm" />}</button>
       {user ? <button className="pill" onClick={() => go('account')} aria-label="My profile" title="My profile"><span className="av">{(user.name || '?')[0].toUpperCase()}</span></button> : <button className="pill" onClick={() => go('login')}><User className="ico sm" />Log in</button>}
       <span className="pill">Table {table}</span>{end > 0 && <span className={'pill' + (active && left < 120 ? ' warn' : '')}><Timer className="ico sm" />{active ? fmtMMSS(left) : '00:00'}{playing && ' ⏸'}</span>}</span></div>}
-    <div key={screen}>{body}{screen === 'track' && user && orders.length > 0 && <History cfg={cfg} name={cfg.name} />}</div>
+    <Suspense fallback={<div className="center pad">Loading…</div>}><div key={screen}>{body}{screen === 'track' && user && orders.length > 0 && <History cfg={cfg} name={cfg.name} />}</div></Suspense>
     {screen === 'menu' && count > 0 && <button className="minibar" key={count} onClick={() => go('cart')}><span className="mb-l"><span className="mb-c">{count}</span>{count === 1 ? 'item' : 'items'} in your cart</span><span className="row" style={{ gap: 6 }}>{money(sub + gst - cdisc)}<ArrowRight className="ico sm" /></span></button>}
     {screen !== 'expired' && screen !== 'item' && <div className="nav"><div>{nav.map(([k, I, t]) => <button key={k} ref={k === 'cart' ? cartRef : null} aria-label={t} className={(screen === k ? 'on' : '') + (k === 'scan' ? ' scanbtn' : '')} onClick={() => { setGame(null); setGmode(''); go(k); }}>
       {k === 'scan' ? <span><I className="ico lg" /></span> : <><I className="ico" />{t}</>}{k === 'cart' && count > 0 && <b key={bump + ':' + count} className="cbadge bump">{count}</b>}</button>)}</div></div>}</div>{forgot && <ForgotModal scope="customer" initialEmail={form.email} onClose={() => setForgot(false)} />}<Flow tx={tx} /><Toaster /><ConfirmHost /></>;

@@ -9,7 +9,7 @@ import java.time.Instant;
 public class PushSub {
   @Id @GeneratedValue(strategy = GenerationType.IDENTITY) public Long id;
   @Column(unique = true, length = 600) public String endpoint;
-  public String p256dh, auth;
+  public String p256dh, auth, reminded;
   public Long restaurantId, customerId;
   public Instant createdAt = Instant.now();
 }

@@ -1,3 +1,4 @@
+import StreakPage from './streak';
 import Notify, { stopNotifications } from './notify';
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
@@ -42,7 +43,7 @@ export function UpiQR({ link }) { const [s, setS] = useState(''); useEffect(() =
 export function Welcome({ name, table, done }) {
   return <div className={'welcome' + (done ? ' out' : '')}>
     <svg className="plate" viewBox="0 0 120 120" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><g className="steam"><path d="M44 36c-6-8 6-12 0-22" /><path d="M60 36c-6-8 6-12 0-22" /><path d="M76 36c-6-8 6-12 0-22" /></g><path d="M18 62h84" /><path d="M24 62c0 22 16 36 36 36s36-14 36-36" /><path d="M40 106h40" /></svg>
-    <p className="wl">Welcome to</p><h1 className="display">{name || 'DineQbit'}</h1><p className="wt">{table ? 'Table ' + table : 'Dine smart'}</p><div className="wbar"><i /></div></div>;
+    <img src="/logo.png" alt="DineQbit" width="150" style={{ borderRadius: 20 }} /><p className="wl">Welcome to</p><h1 className="display">{name || 'DineQbit'}</h1><p className="wt">{table ? 'Table ' + table : 'Dine smart'}</p><div className="wbar"><i /></div></div>;
 }
 export function Maintenance({ message }) {
   useEffect(() => { const t = setInterval(async () => { try { const s = await fetch(API + '/api/status').then(r => r.json()); if (!s.maintenance) location.reload(); } catch {} }, 20000); return () => clearInterval(t); }, []);
@@ -57,12 +58,14 @@ export function NoteEditor({ value = '', onChange, chips }) {
 }
 
 export function Loyalty({ user, goal, onLogin }) {
+  const [open, setOpen] = useState(false);
   if (!goal) return null; const st = Math.min(goal, user?.stamps || 0), free = user?.freeStarters || 0, left = goal - st;
-  return <div className="card loyal rise"><div className="lt"><h4><Gift className="ico" style={{ color: 'var(--accent)' }} />Free starter rewards</h4><span className="badge accent">{goal} days in a row</span></div>
+  return <><div className="card loyal rise" role="button" tabIndex={0} style={{ cursor: 'pointer' }} onClick={(e) => { if (!e.target.closest('button')) setOpen(true); }} onKeyDown={(e) => { if (e.key === 'Enter') setOpen(true); }}><div className="lt"><h4><Gift className="ico" style={{ color: 'var(--accent)' }} />Free starter rewards</h4><span className="badge accent">{goal} visit days</span></div>
     <div className="stamps">{Array.from({ length: goal }, (_, i) => <div key={i} className={'stamp' + (i < st ? ' on' : i === goal - 1 ? ' gift' : '')} style={{ '--i': i }}>{i < st ? <Check className="ico sm" /> : i === goal - 1 ? <Gift className="ico sm" /> : i + 1}</div>)}</div>
-    {user ? <p className="sub" style={{ marginTop: 12, fontSize: 13.5 }}>{left === 1 ? 'One more day in a row and your next starter is free.' : left + ' more days to your next free starter.'}</p>
+    {user ? <p className="sub" style={{ marginTop: 12, fontSize: 13.5 }}>{left === 1 ? 'One more visit day and your next starter is free.' : left + ' more visit days to your next free starter. Under 4 visits lapse when a new month starts.'}</p>
       : <div className="row between" style={{ marginTop: 12 }}><span className="sub" style={{ fontSize: 13.5 }}>Log in to start collecting stamps.</span><button className="btn sm soft" onClick={onLogin}>Log in</button></div>}
-    {free > 0 && <div className="reward"><Gift className="ico" />You have {free} free starter{free > 1 ? 's' : ''}! Add a starter to your cart and claim it there.</div>}</div>;
+    {free > 0 && <div className="reward"><Gift className="ico" />You have {free} free starter{free > 1 ? 's' : ''}! Add a starter to your cart and claim it there.</div>}<p className="sub" style={{ marginTop: 8, fontWeight: 700, color: 'var(--brand)', fontSize: 13 }}>See my streak road →</p></div>
+    {open && <StreakPage user={user} goal={goal} onClose={() => setOpen(false)} onLogin={() => { setOpen(false); onLogin(); }} />}</>;
 }
 
 export function FeedbackBox({ o, reviewed, onDone }) {
@@ -116,7 +119,7 @@ export function Profile({ user, setUser, goal, onLogout }) {
       <Field label="New password" hint="8 or more characters"><PasswordInput value={pw.password} onChange={e => setPw({ ...pw, password: e.target.value })} autoComplete="new-password" /></Field>
       <Field label="Repeat new password"><PasswordInput value={pw.again} onChange={e => setPw({ ...pw, again: e.target.value })} autoComplete="new-password" /></Field>
       {perr && <p className="err-text">{perr}</p>}<button className="btn block" disabled={pb || !pw.current || pw.password.length < 8} onClick={change}>{pb ? 'Changing…' : 'Change password'}</button></div>
-    <Notify /><button className="btn block" onClick={onLogout}><LogOut className="ico" />Log out</button><DeleteAccount onDone={onLogout} /></div>;
+    <Birthday user={user} setUser={setUser} /><Notify /><button className="btn block" onClick={onLogout}><LogOut className="ico" />Log out</button><DeleteAccount onDone={onLogout} /></div>;
 }
 
 function DeleteAccount({ onDone }) {
@@ -129,4 +132,15 @@ function DeleteAccount({ onDone }) {
     <input className="input" type="password" autoComplete="current-password" aria-label="Your password" placeholder="Your password" value={pw} onChange={e => setPw(e.target.value)} />
     {err && <p role="alert" style={{ color: '#c0392b', fontSize: 13.5 }}>{err}</p>}
     <button className="btn block" disabled={busy || !pw} onClick={go}>{busy ? 'Deleting…' : 'Delete permanently'}</button><button className="btn ghost block" onClick={() => setOpen(false)}>Keep my account</button></div>;
+}
+
+function Birthday({ user, setUser }) {
+  const [d, setD] = useState(''), [err, setErr] = useState('');
+  const save = async () => { setErr(''); try { setUser(await call('/api/customers/me', { method: 'PUT', body: JSON.stringify({ name: user.name, birthday: d }), headers: { 'X-Customer-Token': localStorage.getItem(TK()) || '' } })); } catch (e) { setErr(e.message); } };
+  return <div className="card pad col" style={{ gap: 8 }}><b>🎂 Free biryani on your birthday</b>
+    {user.birthday ? <p className="muted" style={{ fontSize: 13.5 }}>{user.birthdayToday ? 'Happy birthday! Add a biryani to your cart and it is on the house today.' : 'Saved: ' + user.birthday.split('-').reverse().join('-') + '. Order on your birthday to get one biryani free.'}</p> : <>
+      <p className="muted" style={{ fontSize: 13.5 }}>Enter your birth date to get one biryani free on your birthday. Save it at least 7 days before. It cannot be changed later.</p>
+      <input className="input" type="date" aria-label="Birth date" value={d} max={new Date().toISOString().slice(0, 10)} onChange={e => setD(e.target.value)} />
+      <button className="btn primary block" disabled={!d} onClick={save}>Save birth date</button></>}
+    {err && <p role="alert" style={{ color: '#c0392b', fontSize: 13 }}>{err}</p>}</div>;
 }
